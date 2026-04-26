@@ -4,6 +4,13 @@ import { useGLTF, useAnimations, Trail } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
+
 // On ramène exactement le même modèle que celui du globe !
 const SOLDIER_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@master/examples/models/gltf/Soldier.glb';
 useGLTF.preload(SOLDIER_URL);
@@ -16,8 +23,8 @@ type Scenario = {
   x: number;     
   y: number;     
   rotY: number;  
-  anim: string; // Doit être strictement 'Idle', 'Walk', ou 'Run' pour le Soldat
-  motion: 'landing' | 'inspect' | 'combat_dance' | 'dash' | 'gravity_defy' | 'sit_stealth' | 'transmit';
+  anim: string; 
+  motion: 'landing' | 'inspect' | 'combat_dance' | 'dash' | 'gravity_defy' | 'sit_stealth' | 'transmit' | 'jump' | string;
 };
 
 const SCENARIOS: Record<string, Scenario> = {
@@ -44,6 +51,12 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
   const tgtX = useRef(scenario.x);
   const tgtY = useRef(scenario.y);
   
+  // Physique du saut
+  const jumpActive  = useRef(false);
+  const jumpVelocityY = useRef(0);
+  const jumpBaseY   = useRef(scenario.y);
+  const prevMotion  = useRef('');
+  
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
   const manualRot = useRef({ x: 0, y: 0 });
   const manualPos = useRef({ x: 0, y: 0 });
@@ -64,11 +77,11 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
     let headBone: THREE.Bone | null = null;
     clone.traverse((object) => {
       if (object instanceof THREE.Bone) {
-        if (object.name === 'mixamorigLeftArm') leftUpperArm = object;
-        if (object.name === 'mixamorigRightArm') rightUpperArm = object;
-        if (object.name === 'mixamorigLeftForeArm') leftForeArm = object;
-        if (object.name === 'mixamorigRightForeArm') rightForeArm = object;
-        if (object.name === 'mixamorigHead' || object.name === 'mixamorigNeck') headBone = object;
+        if (object.name === 'UpperArm.L') leftUpperArm = object;
+        if (object.name === 'UpperArm.R') rightUpperArm = object;
+        if (object.name === 'LowerArm.L') leftForeArm = object;
+        if (object.name === 'LowerArm.R') rightForeArm = object;
+        if (object.name === 'Head') headBone = object;
       }
     });
     return { leftUpperArm, rightUpperArm, leftForeArm, rightForeArm, headBone };
@@ -106,24 +119,24 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
     tgtX.current = scenario.x;
     tgtY.current = scenario.y;
     
-    // Le soldat a 'Idle', 'Walk', 'Run'. Pas de T-Pose !
+    // Le soldat a 'Idle', 'Walk', 'Run'
     const animToPlay = actions[scenario.anim] ? scenario.anim : 'Idle';
+    const nextAction = actions[animToPlay];
+    const prevAction = actions[curAnim.current];
     
-    if (animToPlay !== curAnim.current && actions[animToPlay]) {
-      const prevAction = actions[curAnim.current];
-      const nextAction = actions[animToPlay];
-      
-      if (prevAction && nextAction) {
-        nextAction.reset().fadeIn(0.5).play();
-        prevAction.fadeOut(0.5);
-      } else if (nextAction) {
-        nextAction.play();
+    if (!nextAction) return;
+
+    if (animToPlay !== curAnim.current) {
+      // --- Transition vers une nouvelle animation ---
+      if (prevAction && prevAction !== nextAction) {
+        prevAction.fadeOut(0.4);
       }
+      nextAction.reset().fadeIn(0.4).play();
       curAnim.current = animToPlay;
+    } else if (!nextAction.isRunning()) {
+      // --- Même animation mais elle s'est arrêtée (T-pose) : redémarrer ---
+      nextAction.reset().fadeIn(0.2).play();
     }
-    
-    // Effet visuel au changement de section
-    glitchTime.current = 1.0;
   }, [scenario, actions]);
 
   // Écouteurs globaux pour permettre de manipuler le robot librement
@@ -272,14 +285,35 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
     };
   }, [camera, raycaster]);
 
-  // S'assurer que Idle démarre au début
+  // Initialisation : s'assurer que toutes les animations bouclent et que Idle joue
   useEffect(() => {
-     if (actions['Idle'] && curAnim.current === 'Idle') {
-         actions['Idle'].play();
-     }
+    if (!actions) return;
+    // Forcer le loop infini sur toutes les animations pour éviter qu'elles s'arrêtent
+    Object.values(actions).forEach(action => {
+      if (action) {
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.clampWhenFinished = false;
+      }
+    });
+    // Démarrer Idle par défaut
+    if (actions['Idle'] && curAnim.current === 'Idle') {
+      actions['Idle'].play();
+    }
   }, [actions]);
 
-  useFrame((state) => {
+  // Chien de garde : vérifie chaque seconde que l'animation courante tourne bien
+  useEffect(() => {
+    const watchdog = setInterval(() => {
+      const current = actions[curAnim.current];
+      if (current && !current.isRunning()) {
+        console.warn('[Robot] Animation stoppée détectée, redémarrage...');
+        current.reset().fadeIn(0.2).play();
+      }
+    }, 1000);
+    return () => clearInterval(watchdog);
+  }, [actions]);
+
+  useFrame((state, delta) => {
     if (!grp.current || !meshGroup.current) return;
     const t = state.clock.elapsedTime;
     const g = grp.current; 
@@ -330,8 +364,44 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
        }
     }
 
-    // --- POSITIONS ---
-    if (scenario.motion !== 'dash' && scenario.motion !== 'gravity_defy') {
+    // --- PHYSIQUE DU SAUT ---
+    // Détection du déclenchement : motion passe à 'jump'
+    if (scenario.motion === 'jump' && prevMotion.current !== 'jump' && !jumpActive.current) {
+      jumpActive.current   = true;
+      jumpBaseY.current    = tgtY.current; // Sol = position Y de la section
+      jumpVelocityY.current = 9;           // Vitesse initiale en unités/s
+    }
+    prevMotion.current = scenario.motion;
+
+    if (jumpActive.current) {
+      // Gravité (en unités/s²)
+      jumpVelocityY.current -= 24 * delta;
+      g.position.y += jumpVelocityY.current * delta;
+      g.position.z  = lerp(g.position.z, 0.3, 0.12);
+
+      // Inclinaison : penché en avant en montant, droit en descendant
+      const lean = jumpVelocityY.current > 0 ? -0.35 : 0.15;
+      g.rotation.x = lerp(g.rotation.x, lean + manualRot.current.x, 0.18);
+
+      // Atterrissage
+      if (g.position.y <= jumpBaseY.current && jumpVelocityY.current < 0) {
+        g.position.y           = jumpBaseY.current;
+        jumpActive.current     = false;
+        jumpVelocityY.current  = 0;
+        // Effet squish à l'atterrissage
+        m.scale.set(1.15, 0.78, 1.15);
+      }
+    }
+
+    // Récupération du squish en douceur
+    if (m.scale.y < 0.999) {
+      m.scale.y = lerp(m.scale.y, 1, 0.14);
+      m.scale.x = lerp(m.scale.x, 1, 0.14);
+      m.scale.z = lerp(m.scale.z, 1, 0.14);
+    }
+
+    // --- POSITIONS (ignorer Y si on est en saut physique) ---
+    if (scenario.motion !== 'dash' && scenario.motion !== 'gravity_defy' && !jumpActive.current) {
        if (isManuallyPositioned.current) {
           g.position.x = lerp(g.position.x, manualPos.current.x, 0.08);
           // Tiny float even when manually positioned so it feels alive
@@ -354,30 +424,31 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
     
     // --- RÉALISME : Respiration et micro-mouvements ---
     const breathing = Math.sin(t * 1.5) * 0.02;
-    const shoulderRotation = 1.5; // Complètement baissé (~85 degrés)
+    const shoulderRotation = 1.15; // Bras détendus, légèrement vers le bas
 
-    // Appliquer l'abaissement des bras et mouvement de tête si en Idle
+    // Appliquer l'abaissement des bras uniquement en Idle, avec un lerp doux
+    // pour éviter le saut visuel lors des transitions depuis Walk/Run
     if (curAnim.current === 'Idle') {
+      const boneSpeed = 0.06; // Vitesse de transition douce (évite le T-pose soudain)
       if (armBones.leftUpperArm) {
-          armBones.leftUpperArm.rotation.z = shoulderRotation + breathing;
-          armBones.leftUpperArm.rotation.x = 0.1; // Légèrement vers l'avant
+          armBones.leftUpperArm.rotation.z = lerp(armBones.leftUpperArm.rotation.z, shoulderRotation + breathing, boneSpeed);
+          armBones.leftUpperArm.rotation.x = lerp(armBones.leftUpperArm.rotation.x, 0.15, boneSpeed);
       }
       if (armBones.rightUpperArm) {
-          armBones.rightUpperArm.rotation.z = -shoulderRotation - breathing;
-          armBones.rightUpperArm.rotation.x = 0.1;
+          armBones.rightUpperArm.rotation.z = lerp(armBones.rightUpperArm.rotation.z, -shoulderRotation - breathing, boneSpeed);
+          armBones.rightUpperArm.rotation.x = lerp(armBones.rightUpperArm.rotation.x, 0.15, boneSpeed);
       }
       if (armBones.leftForeArm) {
-          armBones.leftForeArm.rotation.z = 0.1;
-          armBones.leftForeArm.rotation.x = 0.1;
+          armBones.leftForeArm.rotation.z = lerp(armBones.leftForeArm.rotation.z, 0.1, boneSpeed);
+          armBones.leftForeArm.rotation.x = lerp(armBones.leftForeArm.rotation.x, 0.1, boneSpeed);
       }
       if (armBones.rightForeArm) {
-          armBones.rightForeArm.rotation.z = -0.1;
-          armBones.rightForeArm.rotation.x = 0.1;
+          armBones.rightForeArm.rotation.z = lerp(armBones.rightForeArm.rotation.z, -0.1, boneSpeed);
+          armBones.rightForeArm.rotation.x = lerp(armBones.rightForeArm.rotation.x, 0.1, boneSpeed);
       }
       if (armBones.headBone && !dragRef.current.active) {
-        // La tête regarde autour de manière plus vivante
-        armBones.headBone.rotation.y = Math.sin(t * 0.8) * 0.15;
-        armBones.headBone.rotation.x = Math.cos(t * 1.2) * 0.08;
+        armBones.headBone.rotation.y = lerp(armBones.headBone.rotation.y, Math.sin(t * 0.8) * 0.15, 0.05);
+        armBones.headBone.rotation.x = lerp(armBones.headBone.rotation.x, Math.cos(t * 1.2) * 0.08, 0.05);
       }
     }
     
@@ -470,9 +541,13 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
           g.rotation.x = lerp(g.rotation.x, -0.1, 0.05); 
           break;
         }
+        case 'jump': {
+          // Géré par la physique au-dessus - rien à faire ici
+          break;
+        }
       }
       
-      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit'].includes(scenario.motion)) {
+      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump'].includes(scenario.motion)) {
          g.position.z = lerp(g.position.z, 0, 0.05);
       }
     }
@@ -540,15 +615,446 @@ function useActiveSection() {
   return active;
 }
 
+// --- Logique de traitement des commandes (partagée voix + texte) ---
+function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string } {
+  const command = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (command.match(/(marche|marcher|avance|avancer)/)) {
+    return { anim: 'Walk', motion: null, feedback: 'OK_Marche' };
+  } else if (command.match(/(cours|courir|vite|sprint)/)) {
+    return { anim: 'Run', motion: null, feedback: 'OK_Course' };
+  } else if (command.match(/(saute|sauter|bond|bondir|vol|envole)/)) {
+    return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut' };
+  } else if (command.match(/(arrete|stop|pause|immobile|halte)/)) {
+    return { anim: 'Idle', motion: null, feedback: 'OK_Arret' };
+  } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
+    return { anim: null, motion: null, feedback: 'OK_Normal' };
+  }
+  return { anim: null, motion: null, feedback: 'UNKNOWN' };
+}
+
+
+function useVoiceCommands() {
+  const [voiceAnim, setVoiceAnim] = useState<string | null>(null);
+  const [voiceMotion, setVoiceMotion] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [lastTranscript, setLastTranscript] = useState("");
+  const [commandFeedback, setCommandFeedback] = useState("");
+  
+  const recognitionRef = useRef<any>(null);
+  const shouldListenRef = useRef(false);
+  const feedbackTimeout = useRef<number | null>(null);
+  const jumpTimeout = useRef<number | null>(null);
+
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      console.warn("L'API Web Speech n'est pas supportée sur ce navigateur.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'fr-FR'; 
+    recognition.continuous = true; 
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setCommandFeedback('WAITING');
+    };
+
+    recognition.onresult = (event: any) => {
+      const lastResult = event.results[event.results.length - 1];
+      const raw = lastResult[0].transcript.trim().toLowerCase();
+      const { anim, motion, feedback } = parseCommand(raw);
+
+      setLastTranscript(raw);
+      setCommandFeedback(feedback);
+
+      if (feedback === 'OK_Saut') {
+        setVoiceAnim('Run');
+        setVoiceMotion('jump');
+        if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
+        jumpTimeout.current = window.setTimeout(() => {
+          setVoiceMotion(null);
+          setVoiceAnim('Idle');
+        }, 1500);
+      } else {
+        setVoiceAnim(anim);
+        setVoiceMotion(motion);
+      }
+
+      if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
+      feedbackTimeout.current = window.setTimeout(() => {
+        setLastTranscript('');
+        setCommandFeedback('WAITING');
+      }, 4000);
+    };
+
+    recognition.onerror = (event: any) => {
+      console.warn('Voice error:', event.error);
+      if (event.error === 'not-allowed') {
+        shouldListenRef.current = false;
+        setIsListening(false);
+        setCommandFeedback('ERROR_NOTALLOWED');
+      }
+      // 'no-speech' est normal, on laisse onend relancer
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      // Relance automatiquement si c'était censé écouter
+      if (shouldListenRef.current) {
+        try { recognition.start(); } catch(e) {}
+      } else {
+        setLastTranscript("");
+        setCommandFeedback("");
+      }
+    };
+
+    recognitionRef.current = recognition;
+
+    return () => {
+      shouldListenRef.current = false;
+      recognition.stop();
+      if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
+      if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
+    };
+  }, []);
+
+  const toggleVoice = () => {
+    if (isListening) {
+      shouldListenRef.current = false;
+      recognitionRef.current?.stop();
+    } else {
+      shouldListenRef.current = true;
+      try {
+        recognitionRef.current?.start();
+      } catch (e) {
+        console.error("Erreur start:", e);
+      }
+    }
+  };
+
+  return { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback };
+}
+
+// --- Hook pour les commandes texte ---
+function useTextCommand() {
+  const [textInput, setTextInput] = useState('');
+  const [textAnim, setTextAnim] = useState<string | null>(null);
+  const [textMotion, setTextMotion] = useState<string | null>(null);
+  const [textFeedback, setTextFeedback] = useState('');
+  const jumpTimeout = useRef<number | null>(null);
+  const feedbackTimeout = useRef<number | null>(null);
+
+  const submitCommand = (cmd: string) => {
+    const { anim, motion, feedback } = parseCommand(cmd);
+    setTextFeedback(feedback);
+
+    if (feedback === 'OK_Saut') {
+      setTextAnim('Run');
+      setTextMotion('jump');
+      if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
+      jumpTimeout.current = window.setTimeout(() => {
+        setTextMotion(null);
+        setTextAnim('Idle');
+      }, 1500);
+    } else {
+      setTextAnim(anim);
+      setTextMotion(motion);
+    }
+
+    if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
+    feedbackTimeout.current = window.setTimeout(() => setTextFeedback(''), 3000);
+    setTextInput('');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && textInput.trim()) {
+      submitCommand(textInput);
+    }
+  };
+
+  useEffect(() => () => {
+    if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
+    if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
+  }, []);
+
+  return { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand };
+}
+
+
 export function SpatialAnomaly() {
   const section = useActiveSection();
-  const scenario = SCENARIOS[section] ?? SCENARIOS.hero;
+  const { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback } = useVoiceCommands();
+  const { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand } = useTextCommand();
+  
+  const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
+
+  // Priorité : voix > texte > section du site
+  const scenario = useMemo(() => {
+    const updated = { ...baseScenario };
+    const activeAnim = voiceAnim ?? textAnim;
+    const activeMotion = voiceMotion ?? textMotion;
+    if (activeAnim) updated.anim = activeAnim;
+    if (activeMotion) updated.motion = activeMotion;
+    return updated as Scenario;
+  }, [baseScenario, voiceAnim, voiceMotion, textAnim, textMotion]);
 
   return (
     <div
       className="fixed inset-0 pointer-events-none"
       style={{ zIndex: 25 }}
     >
+      {/* === PANNEAU DE CONTRÔLE HUD === */}
+      <div
+        className="absolute bottom-6 left-4 pointer-events-auto z-50"
+        style={{ width: '230px' }}
+      >
+        {/* Carte principale */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(5,15,25,0.92) 100%)',
+            border: '1px solid rgba(0,240,255,0.2)',
+            borderRadius: '12px',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(0,240,255,0.08)',
+            backdropFilter: 'blur(20px)',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Header du panneau */}
+          <div style={{
+            padding: '10px 14px 8px',
+            borderBottom: '1px solid rgba(0,240,255,0.1)',
+            background: 'rgba(0,240,255,0.04)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {/* Icône robot ASCII */}
+              <div style={{
+                width: '22px', height: '22px', borderRadius: '5px',
+                background: 'rgba(0,240,255,0.12)',
+                border: '1px solid rgba(0,240,255,0.3)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '11px',
+              }}>🤖</div>
+              <span style={{
+                fontFamily: 'monospace', fontSize: '9px', fontWeight: '700',
+                letterSpacing: '2px', color: '#00f0ff', textTransform: 'uppercase',
+              }}>ROBOT CTRL</span>
+            </div>
+            {/* Indicateur de statut */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <div style={{
+                width: '6px', height: '6px', borderRadius: '50%',
+                background: isListening ? '#00ff88' : '#555',
+                boxShadow: isListening ? '0 0 6px #00ff88' : 'none',
+                animation: isListening ? 'pulse 1.5s infinite' : 'none',
+              }} />
+              <span style={{ fontFamily: 'monospace', fontSize: '8px', color: isListening ? '#00ff88' : '#555', letterSpacing: '1px' }}>
+                {isListening ? 'LIVE' : 'IDLE'}
+              </span>
+            </div>
+          </div>
+
+          <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+
+            {/* --- Section Voix --- */}
+            <div>
+              <div style={{ fontFamily: 'monospace', fontSize: '8px', color: 'rgba(0,240,255,0.5)', letterSpacing: '2px', marginBottom: '7px', textTransform: 'uppercase' }}>
+                ▸ Commande Vocale
+              </div>
+              <button
+                onClick={toggleVoice}
+                style={{
+                  width: '100%',
+                  padding: '9px 14px',
+                  borderRadius: '8px',
+                  border: isListening ? '1px solid rgba(0,240,255,0.6)' : '1px solid rgba(255,255,255,0.08)',
+                  background: isListening
+                    ? 'linear-gradient(135deg, rgba(0,240,255,0.15) 0%, rgba(0,100,120,0.15) 100%)'
+                    : 'rgba(255,255,255,0.03)',
+                  color: isListening ? '#00f0ff' : '#666',
+                  fontFamily: 'monospace',
+                  fontSize: '10px',
+                  fontWeight: '700',
+                  letterSpacing: '2px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  transition: 'all 0.3s ease',
+                  boxShadow: isListening ? '0 0 20px rgba(0,240,255,0.2), inset 0 1px 0 rgba(0,240,255,0.1)' : 'none',
+                }}
+              >
+                {/* Icône micro animée */}
+                <div style={{
+                  width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
+                  background: isListening ? 'rgba(0,240,255,0.2)' : 'rgba(255,255,255,0.05)',
+                  border: isListening ? '1px solid rgba(0,240,255,0.5)' : '1px solid rgba(255,255,255,0.1)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '13px',
+                  boxShadow: isListening ? '0 0 10px rgba(0,240,255,0.3)' : 'none',
+                }}>
+                  {isListening ? '🎙️' : '🔇'}
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '1.5px', marginBottom: '1px' }}>
+                    {isListening ? 'MICRO ACTIF' : 'ACTIVER MICRO'}
+                  </div>
+                  <div style={{ fontSize: '8px', color: isListening ? 'rgba(0,240,255,0.6)' : 'rgba(255,255,255,0.2)', letterSpacing: '0.5px', fontWeight: 400 }}>
+                    {isListening ? 'Cliquez pour couper' : 'Parlez en français'}
+                  </div>
+                </div>
+              </button>
+
+              {/* Feedback voix (accordéon) */}
+              <div style={{
+                maxHeight: isListening ? '80px' : '0px',
+                opacity: isListening ? 1 : 0,
+                overflow: 'hidden',
+                transition: 'all 0.4s ease',
+                marginTop: isListening ? '8px' : '0',
+              }}>
+                <div style={{
+                  padding: '8px 10px',
+                  background: 'rgba(0,240,255,0.04)',
+                  border: '1px solid rgba(0,240,255,0.15)',
+                  borderRadius: '7px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '5px' }}>
+                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#ff0055', animation: 'pulse 1s infinite' }} />
+                    <span style={{ fontFamily: 'monospace', fontSize: '8px', color: 'rgba(255,255,255,0.4)', letterSpacing: '1.5px' }}>EN ÉCOUTE</span>
+                  </div>
+                  <div style={{ fontFamily: 'monospace', fontSize: '10px', color: lastTranscript ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.25)', fontStyle: lastTranscript ? 'italic' : 'normal', marginBottom: '3px', paddingLeft: lastTranscript ? '6px' : '0', borderLeft: lastTranscript ? '2px solid #00f0ff' : 'none' }}>
+                    {lastTranscript ? `"${lastTranscript}"` : 'Dites : marche, cours, saute...'}
+                  </div>
+                  {commandFeedback && commandFeedback !== '' && (
+                    <div style={{ fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: commandFeedback.startsWith('OK') ? '#00f0ff' : commandFeedback.startsWith('ERROR') ? '#ff4444' : '#ffb703' }}>
+                      {commandFeedback === 'WAITING' && '· · · EN ATTENTE'}
+                      {commandFeedback === 'OK_Marche' && '✓ MARCHE'}
+                      {commandFeedback === 'OK_Course' && '✓ COURSE'}
+                      {commandFeedback === 'OK_Saut' && '↑ SAUT !'}
+                      {commandFeedback === 'OK_Arret' && '■ ARRÊT'}
+                      {commandFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
+                      {commandFeedback === 'UNKNOWN' && '? INCONNU'}
+                      {commandFeedback === 'ERROR_NOTALLOWED' && '✗ MICRO REFUSÉ'}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Séparateur */}
+            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)' }} />
+
+            {/* --- Section Texte --- */}
+            <div>
+              <div style={{ fontFamily: 'monospace', fontSize: '8px', color: 'rgba(255,255,255,0.3)', letterSpacing: '2px', marginBottom: '7px', textTransform: 'uppercase' }}>
+                ▸ Commande Texte
+              </div>
+              {/* Input + Bouton */}
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="ex: marche..."
+                  style={{
+                    flex: 1,
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '6px',
+                    padding: '7px 10px',
+                    fontFamily: 'monospace',
+                    fontSize: '10px',
+                    color: '#fff',
+                    outline: 'none',
+                    transition: 'border-color 0.2s',
+                  }}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = 'rgba(0,240,255,0.5)'; e.currentTarget.style.background = 'rgba(0,240,255,0.04)'; }}
+                  onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+                />
+                <button
+                  onClick={() => textInput.trim() && submitCommand(textInput)}
+                  style={{
+                    width: '30px', height: '30px', borderRadius: '6px', flexShrink: 0,
+                    background: 'linear-gradient(135deg, #00f0ff, #0080ff)',
+                    border: 'none', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '11px', fontWeight: 700, color: '#000',
+                    boxShadow: '0 2px 10px rgba(0,240,255,0.4)',
+                    transition: 'transform 0.15s, box-shadow 0.15s',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.1)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,240,255,0.6)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(0,240,255,0.4)'; }}
+                >
+                  ▶
+                </button>
+              </div>
+
+              {/* Raccourcis */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '8px' }}>
+                {[
+                  { cmd: 'marche', icon: '🚶' },
+                  { cmd: 'cours',  icon: '🏃' },
+                  { cmd: 'saute',  icon: '🦘' },
+                  { cmd: 'stop',   icon: '✋' },
+                  { cmd: 'normal', icon: '◈'  },
+                ].map(({ cmd, icon }) => (
+                  <button
+                    key={cmd}
+                    onClick={() => submitCommand(cmd)}
+                    style={{
+                      padding: '3px 9px',
+                      borderRadius: '20px',
+                      background: 'rgba(0,240,255,0.07)',
+                      border: '1px solid rgba(0,240,255,0.2)',
+                      color: 'rgba(0,240,255,0.8)',
+                      fontFamily: 'monospace',
+                      fontSize: '9px',
+                      fontWeight: 600,
+                      letterSpacing: '0.5px',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      display: 'flex', alignItems: 'center', gap: '3px',
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(0,240,255,0.18)'; e.currentTarget.style.borderColor = 'rgba(0,240,255,0.6)'; e.currentTarget.style.color = '#00f0ff'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(0,240,255,0.07)'; e.currentTarget.style.borderColor = 'rgba(0,240,255,0.2)'; e.currentTarget.style.color = 'rgba(0,240,255,0.8)'; }}
+                  >
+                    <span>{icon}</span>{cmd}
+                  </button>
+                ))}
+              </div>
+
+              {/* Feedback texte */}
+              {textFeedback && (
+                <div style={{ marginTop: '7px', fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: textFeedback.startsWith('OK') ? '#00f0ff' : '#ffb703', letterSpacing: '1px' }}>
+                  {textFeedback === 'OK_Marche' && '✓ MARCHE'}
+                  {textFeedback === 'OK_Course' && '✓ COURSE'}
+                  {textFeedback === 'OK_Saut' && '↑ SAUT !'}
+                  {textFeedback === 'OK_Arret' && '■ ARRÊT'}
+                  {textFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
+                  {textFeedback === 'UNKNOWN' && '? COMMANDE INCONNUE'}
+                </div>
+              )}
+            </div>
+
+          </div>
+
+          {/* Barre de bas */}
+          <div style={{ padding: '6px 14px', borderTop: '1px solid rgba(0,240,255,0.06)', background: 'rgba(0,0,0,0.3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(255,255,255,0.15)', letterSpacing: '1px' }}>ROBOT v2.0</span>
+            <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(0,240,255,0.3)', letterSpacing: '1px' }}>FR-FR</span>
+          </div>
+        </div>
+      </div>
+
+
+
       <Canvas
         style={{ pointerEvents: 'none' }}
         camera={{ position: [0, 0, 9], fov: 50 }}

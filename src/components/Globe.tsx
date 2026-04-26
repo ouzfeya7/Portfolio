@@ -1,7 +1,11 @@
-import { useMemo, useRef, useEffect, useState } from 'react';
+import { useMemo, useRef, useEffect, useState, Suspense } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html, useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
+
+// Preload robot model
+const SOLDIER_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@master/examples/models/gltf/Soldier.glb';
+useGLTF.preload(SOLDIER_URL);
 
 const skillsData = [
   { name: 'Git',        icon: 'devicon-git-plain colored' },
@@ -209,6 +213,79 @@ function SkillIcon({ position, skill }: { position: THREE.Vector3; skill: typeof
   );
 }
 
+import { SkeletonUtils } from 'three-stdlib';
+
+// ─── Robot running AROUND the globe surface ───────────────────────────────────
+function GlobeRunner() {
+  const grp = useRef<THREE.Group>(null);
+  const { scene, animations } = useGLTF(SOLDIER_URL);
+  const clone = useMemo(() => SkeletonUtils.clone(scene), [scene]);
+  const { actions } = useAnimations(animations, grp);
+
+  const angleRef = useRef(0);
+
+  useEffect(() => {
+    clone.traverse(c => {
+      if (c instanceof THREE.Mesh && c.material) {
+        // Clone material to avoid affecting other instances
+        c.material = c.material.clone();
+        c.material.metalness = 0.3;
+        c.material.roughness = 0.6;
+        c.material.envMapIntensity = 1.5;
+        c.material.needsUpdate = true;
+        c.castShadow = true;
+        c.receiveShadow = true;
+      }
+    });
+    actions['Run']?.play();
+  }, [clone, actions]);
+
+  useFrame((_, delta) => {
+    if (!grp.current) return;
+
+    // Orbit
+    const SPEED = 0.5;
+    angleRef.current += delta * SPEED;
+    const a = angleRef.current;
+
+    const TILT = 0.5;
+    const R = RADIUS + 0.05;
+
+    const x = R * Math.sin(a);
+    const y = R * Math.sin(TILT) * Math.cos(a);
+    const z = R * Math.cos(TILT) * Math.cos(a);
+
+    grp.current.position.set(x, y, z);
+
+    // Orientation
+    const normal  = new THREE.Vector3(x, y, z).normalize();
+    const tx = R * Math.cos(a);
+    const ty = -R * Math.sin(TILT) * Math.sin(a);
+    const tz = -R * Math.cos(TILT) * Math.sin(a);
+    const tangent = new THREE.Vector3(tx, ty, tz).normalize();
+
+    const up = normal;
+    const forward = tangent.clone().negate();
+    const right = new THREE.Vector3().crossVectors(up, forward).normalize();
+    forward.crossVectors(right, up).normalize();
+
+    const m = new THREE.Matrix4().makeBasis(right, up, forward);
+    grp.current.quaternion.setFromRotationMatrix(m);
+    grp.current.rotateX(-0.15);
+  });
+
+  return (
+    <group ref={grp}>
+      <primitive object={clone} scale={0.5} />
+
+      {/* Warm natural lighting rig that follows the robot */}
+      <directionalLight position={[0, 2, 1]} intensity={3} color="#ffffff" />
+      <pointLight position={[0, 1, 0.5]} intensity={2} color="#ffeedd" distance={5} />
+      <pointLight position={[-0.3, 0.5, -0.3]} intensity={1} color="#aaccff" distance={3} />
+    </group>
+  );
+}
+
 // ─── Scene: always-spinning + drag override ───────────────────────────────────
 function Scene() {
   const groupRef = useRef<THREE.Group>(null!);
@@ -279,12 +356,19 @@ function Scene() {
   });
 
   return (
-    <group ref={groupRef}>
-      <GeodesicMesh />
-      {positions.map((pos, i) => (
-        <SkillIcon key={i} position={pos} skill={skillsData[i]} />
-      ))}
-    </group>
+    <>
+      {/* Rotating globe + skills */}
+      <group ref={groupRef}>
+        <GeodesicMesh />
+        {positions.map((pos, i) => (
+          <SkillIcon key={i} position={pos} skill={skillsData[i]} />
+        ))}
+      </group>
+      {/* Robot stays fixed on top, NOT inside the rotating group */}
+      <Suspense fallback={null}>
+        <GlobeRunner />
+      </Suspense>
+    </>
   );
 }
 

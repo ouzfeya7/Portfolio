@@ -6,7 +6,7 @@ export function Footer() {
           <p>Built with &lt;3 using React, TypeScript & Tailwind</p>
         </div>
         <div>
-          <p>&copy; {new Date().getFullYear()} Abdul Momin. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Ouzfeya. All rights reserved.</p>
         </div>
       </div>
     </footer>

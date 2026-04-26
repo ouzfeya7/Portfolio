@@ -1,0 +1,172 @@
+import { useState, useEffect, useRef } from 'react';
+import { X, Terminal as TerminalIcon } from 'lucide-react';
+
+interface InteractiveTerminalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProps) {
+  const [history, setHistory] = useState<{ type: 'input' | 'output' | 'error' | 'success' | 'warning'; text: string }[]>([
+    { type: 'output', text: 'OUZFEYA OS [Version 2.5.0]' },
+    { type: 'output', text: '(c) 2026 Ouzfeya. All rights reserved.' },
+    { type: 'output', text: '' },
+    { type: 'warning', text: 'SYSTEM IS ONLINE. Type "help" to see available commands.' },
+  ]);
+  const [input, setInput] = useState('');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [history]);
+
+  const handleCommand = (cmd: string) => {
+    if (isProcessing) return;
+    
+    const newHistory = [...history, { type: 'input' as const, text: cmd }];
+    setHistory(newHistory);
+    setInput('');
+    setIsProcessing(true);
+
+    const c = cmd.toLowerCase().trim();
+
+    setTimeout(() => {
+      let responses: { type: 'output' | 'error' | 'success' | 'warning', text: string }[] = [];
+      
+      if (c === 'help') {
+        responses = [
+          { type: 'output', text: 'Available commands:' },
+          { type: 'success', text: '  about      - Display user profile' },
+          { type: 'success', text: '  skills     - List loaded modules' },
+          { type: 'success', text: '  projects   - Show deployed applications' },
+          { type: 'success', text: '  contact    - Initialize transmission relay' },
+          { type: 'warning', text: '  clear      - Clear terminal output' },
+          { type: 'error', text: '  exit       - Terminate session' },
+        ];
+      } else if (c === 'about') {
+        responses = [{ type: 'output', text: 'Ouzfeya: Full Stack Software Engineer. Specialized in React, TypeScript, and Node.js.' }];
+      } else if (c === 'skills') {
+        responses = [
+          { type: 'output', text: 'Loading modules...' },
+          { type: 'success', text: '[OK] React, Next.js, Node.js' },
+          { type: 'success', text: '[OK] TypeScript, Java, Spring Boot' },
+          { type: 'success', text: '[OK] AWS, Docker, Kubernetes' }
+        ];
+      } else if (c === 'projects') {
+        responses = [{ type: 'output', text: 'Loaded 2 active repositories: Portfolio, TranspoBot. Scroll down to view the constellations.' }];
+      } else if (c === 'contact') {
+        responses = [
+          { type: 'output', text: 'Establishing secure connection...' },
+          { type: 'success', text: 'Email: contact@ouzfeya.me' },
+          { type: 'success', text: 'GitHub: @ouzfeya7' }
+        ];
+      } else if (c === 'clear') {
+        setHistory([]);
+        setIsProcessing(false);
+        return;
+      } else if (c === 'exit') {
+        onClose();
+        setIsProcessing(false);
+        return;
+      } else if (c === 'whoami') {
+        responses = [{ type: 'warning', text: 'Guest User - ACCESS LEVEL 1' }];
+      } else if (c === 'sudo') {
+        responses = [{ type: 'error', text: 'Permission denied: This incident will be reported.' }];
+      } else if (c === 'sudo make me a sandwich') {
+        responses = [{ type: 'success', text: '🥪 Here you go.' }];
+      } else if (c === '') {
+        responses = [];
+      } else {
+        responses = [{ type: 'error', text: `Command not found: ${c}. Type "help" for a list of commands.` }];
+      }
+
+      if (responses.length > 0) {
+        setHistory(prev => [...prev, ...responses]);
+      }
+      setIsProcessing(false);
+      
+      setTimeout(() => {
+        if (inputRef.current) inputRef.current.focus();
+      }, 10);
+    }, 400); // Fake processing delay
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleCommand(input);
+  };
+
+  if (!isOpen) return null;
+
+  const getColor = (type: string) => {
+    switch (type) {
+      case 'input': return 'text-white';
+      case 'error': return 'text-red-400';
+      case 'success': return 'text-teal-400';
+      case 'warning': return 'text-gold-400';
+      default: return 'text-gray-400';
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 lg:p-12 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+      <div className="w-full max-w-3xl bg-bg-main border border-teal-500/30 rounded-lg shadow-2xl overflow-hidden flex flex-col h-[500px]" style={{ boxShadow: '0 0 50px rgba(0, 240, 255, 0.1)' }}>
+        {/* Header */}
+        <div className="bg-[#111] px-4 py-2 flex items-center justify-between border-b border-teal-500/20">
+          <div className="flex items-center gap-2">
+            <TerminalIcon className="w-4 h-4 text-teal-400" />
+            <span className="text-xs font-mono text-teal-400/70">system_terminal.exe</span>
+          </div>
+          <button onClick={onClose} className="p-1 hover:bg-white/5 rounded transition-colors text-gray-500 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div ref={scrollRef} className="flex-1 p-4 font-mono text-sm overflow-y-auto scrollbar-thin scrollbar-thumb-teal-500/20" onClick={() => inputRef.current?.focus()}>
+          {history.map((item, i) => (
+            <div key={i} className={`mb-1 ${getColor(item.type)}`}>
+              {item.type === 'input' && <span className="text-teal-400 mr-2">➜</span>}
+              <span style={{ whiteSpace: 'pre-wrap' }}>{item.text}</span>
+            </div>
+          ))}
+          {isProcessing && (
+            <div className="mb-1 text-gray-500 animate-pulse">Processing...</div>
+          )}
+          <form onSubmit={handleSubmit} className="flex items-center mt-2">
+            <span className="text-teal-400 mr-2">➜</span>
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              disabled={isProcessing}
+              className="flex-1 bg-transparent border-none outline-none text-white font-mono"
+              autoFocus
+            />
+          </form>
+        </div>
+
+        {/* Footer */}
+        <div className="bg-[#111] px-4 py-1.5 border-t border-teal-500/20 flex justify-between items-center">
+          <div className="text-[10px] text-gray-500 font-mono">
+            STATUS: ONLINE | LOCALHOST:3000
+          </div>
+          <div className="text-[10px] text-teal-500/80 font-mono animate-pulse">
+            SYSTEM_ACTIVE
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

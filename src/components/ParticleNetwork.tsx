@@ -1,4 +1,8 @@
 import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface Particle {
   x: number;
@@ -10,9 +14,10 @@ interface Particle {
   radius: number;
   shape: 'circle' | 'square';
   opacity: number;
+  z: number; // For faux 3D depth
 }
 
-const PARTICLE_COUNT = 80;
+const PARTICLE_COUNT = 150;
 const MAX_LINK_DIST = 140;
 const FLEE_RADIUS = 120;
 const FLEE_FORCE = 6;
@@ -23,9 +28,12 @@ export function ParticleNetwork() {
   const particlesRef = useRef<Particle[]>([]);
   const rafRef = useRef<number>(0);
 
+
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext('2d')!;
+
+    // ScrollTrigger warp speed animation has been removed as per user request
 
     const resize = () => {
       canvas.width  = window.innerWidth;
@@ -47,6 +55,7 @@ export function ParticleNetwork() {
         radius: Math.random() * 3 + 1.5,
         shape: Math.random() > 0.6 ? 'square' : 'circle',
         opacity: Math.random() * 0.5 + 0.3,
+        z: Math.random() * 1000,
       };
     };
 
@@ -66,13 +75,11 @@ export function ParticleNetwork() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const particles = particlesRef.current;
-      // Adjust mouse Y for scroll
       const mx = mouseRef.current.x;
       const my = mouseRef.current.y - window.scrollY;
 
-      // Update positions
       for (const p of particles) {
-        // Flee from cursor
+        // Normal physics
         const dx = p.x - mx;
         const dy = p.y - my;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -83,11 +90,9 @@ export function ParticleNetwork() {
           p.vy += (dy / dist) * force * FLEE_FORCE * 0.08;
         }
 
-        // Spring back to base velocity
         p.vx += (p.baseVx - p.vx) * 0.03;
         p.vy += (p.baseVy - p.vy) * 0.03;
 
-        // Clamp speed
         const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
         if (speed > 4) {
           p.vx = (p.vx / speed) * 4;
@@ -98,10 +103,10 @@ export function ParticleNetwork() {
         p.y += p.vy;
 
         // Wrap edges
-        if (p.x < -10) p.x = canvas.width + 10;
-        if (p.x > canvas.width + 10) p.x = -10;
-        if (p.y < -10) p.y = canvas.height + 10;
-        if (p.y > canvas.height + 10) p.y = -10;
+        if (p.x < -20) p.x = canvas.width + 20;
+        if (p.x > canvas.width + 20) p.x = -20;
+        if (p.y < -20) p.y = canvas.height + 20;
+        if (p.y > canvas.height + 20) p.y = -20;
       }
 
       // Draw connections
@@ -115,12 +120,14 @@ export function ParticleNetwork() {
 
           if (dist < MAX_LINK_DIST) {
             const alpha = (1 - dist / MAX_LINK_DIST) * 0.35;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(249,115,22,${alpha})`;
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
+            if (alpha > 0) {
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = `rgba(0, 240, 255, ${alpha})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
           }
         }
       }
@@ -132,12 +139,14 @@ export function ParticleNetwork() {
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < MAX_LINK_DIST * 1.4) {
           const alpha = (1 - dist / (MAX_LINK_DIST * 1.4)) * 0.5;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(mx, my);
-          ctx.strokeStyle = `rgba(249,115,22,${alpha})`;
-          ctx.lineWidth = 0.6;
-          ctx.stroke();
+          if (alpha > 0) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mx, my);
+            ctx.strokeStyle = `rgba(249, 115, 22, ${alpha})`;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          }
         }
       }
 
@@ -148,7 +157,7 @@ export function ParticleNetwork() {
 
         ctx.save();
         ctx.globalAlpha = Math.min(p.opacity * glow, 1);
-        ctx.fillStyle = isNearMouse ? '#fb923c' : '#f97316';
+        ctx.fillStyle = p.shape === 'circle' ? '#00f0ff' : '#f97316';
 
         if (p.shape === 'square') {
           const s = p.radius * 1.8;
@@ -171,6 +180,7 @@ export function ParticleNetwork() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseleave', onMouseLeave);
+      ScrollTrigger.getAll().forEach(t => t.kill());
     };
   }, []);
 
@@ -178,7 +188,7 @@ export function ParticleNetwork() {
     <canvas
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none z-1"
-      style={{ opacity: 0.7 }}
+      style={{ opacity: 0.8 }}
     />
   );
 }

@@ -8,42 +8,26 @@ const SOLDIER_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@master/examples
 useGLTF.preload(SOLDIER_URL);
 
 const skillsData = [
-  { name: 'Git',        icon: 'devicon-git-plain colored' },
-  { name: 'Java',       icon: 'devicon-java-plain colored' },
-  { name: 'HTML5',      icon: 'devicon-html5-plain colored' },
-  { name: 'Redis',      icon: 'devicon-redis-plain colored' },
-  { name: 'Kotlin',     icon: 'devicon-kotlin-plain colored' },
-  { name: 'C++',        icon: 'devicon-cplusplus-plain colored' },
-  { name: 'Go',         icon: 'devicon-go-original-wordmark colored' },
-  { name: 'Rust',       icon: 'devicon-rust-plain colored' },
-  { name: 'K8s',        icon: 'devicon-kubernetes-plain colored' },
-  { name: 'Firebase',   icon: 'devicon-firebase-plain colored' },
-  { name: 'Terraform',  icon: 'devicon-terraform-plain colored' },
-  { name: 'Flutter',    icon: 'devicon-flutter-plain colored' },
-  { name: 'GCP',        icon: 'devicon-googlecloud-plain colored' },
-  { name: 'Android',    icon: 'devicon-android-plain colored' },
-  { name: 'Bash',       icon: 'devicon-bash-plain colored' },
-  { name: 'MySQL',      icon: 'devicon-mysql-plain colored' },
-  { name: 'Node.js',    icon: 'devicon-nodejs-plain colored' },
-  { name: 'MongoDB',    icon: 'devicon-mongodb-plain colored' },
+  { name: 'React', icon: 'devicon-react-original colored' },
   { name: 'TypeScript', icon: 'devicon-typescript-plain colored' },
-  { name: 'React',      icon: 'devicon-react-original colored' },
-  { name: 'AWS',        icon: 'devicon-amazonwebservices-plain-wordmark colored' },
-  { name: 'Python',     icon: 'devicon-python-plain colored' },
-  { name: 'Next.js',    icon: 'devicon-nextjs-plain colored' },
-  { name: 'CSS3',       icon: 'devicon-css3-plain colored' },
-  { name: 'Sass',       icon: 'devicon-sass-original colored' },
+  { name: 'Java', icon: 'devicon-java-plain colored' },
+  { name: 'Spring Boot', icon: 'devicon-spring-plain colored' },
+  { name: 'Tailwind', icon: 'devicon-tailwindcss-original colored' },
+  { name: 'Docker', icon: 'devicon-docker-plain colored' },
+  { name: 'MySQL', icon: 'devicon-mysql-plain colored' },
+  { name: 'PHP', icon: 'devicon-php-plain colored' },
+  { name: 'Python', icon: 'devicon-python-plain colored' },
   { name: 'JavaScript', icon: 'devicon-javascript-plain colored' },
-  { name: 'Tailwind',   icon: 'devicon-tailwindcss-original colored' },
-  { name: 'Docker',     icon: 'devicon-docker-plain colored' },
-  { name: 'Redux',      icon: 'devicon-redux-original colored' },
-  { name: 'GraphQL',    icon: 'devicon-graphql-plain colored' },
+  { name: 'Git', icon: 'devicon-git-plain colored' },
+  { name: 'GitHub', icon: 'devicon-github-original colored' },
+  { name: 'HTML5', icon: 'devicon-html5-plain colored' },
+  { name: 'CSS3', icon: 'devicon-css3-plain colored' },
+  { name: 'Oracle', icon: 'devicon-oracle-original colored' },
+  { name: 'Jest', icon: 'devicon-jest-plain colored' },
+  { name: 'Linux', icon: 'devicon-linux-plain colored' },
   { name: 'PostgreSQL', icon: 'devicon-postgresql-plain colored' },
-  { name: 'Linux',      icon: 'devicon-linux-plain colored' },
-  { name: 'Vite',       icon: 'devicon-vite-original colored' },
-  { name: 'Jest',       icon: 'devicon-jest-plain colored' },
-  { name: 'Nginx',      icon: 'devicon-nginx-original colored' },
-  { name: 'Figma',      icon: 'devicon-figma-plain colored' },
+  { name: 'C', icon: 'devicon-c-plain colored' },
+  { name: 'Pandas', icon: 'devicon-pandas-original colored' },
 ];
 
 const RADIUS = 2.8;
@@ -67,7 +51,7 @@ function GeodesicMesh() {
   const matRef = useRef<THREE.LineBasicMaterial>(null!);
 
   const { edges, dotGeo } = useMemo(() => {
-    const base  = new THREE.IcosahedronGeometry(RADIUS, 4);
+    const base = new THREE.IcosahedronGeometry(RADIUS, 4);
     const edges = new THREE.EdgesGeometry(base);
     base.dispose();
     const dotGeo = new THREE.BufferGeometry();
@@ -240,8 +224,23 @@ function GlobeRunner() {
     actions['Run']?.play();
   }, [clone, actions]);
 
-  useFrame((_, delta) => {
+  // Détection des os pour baisser les bras
+  const armBones = useMemo(() => {
+    let leftUpperArm: THREE.Bone | null = null;
+    let rightUpperArm: THREE.Bone | null = null;
+    clone.traverse((object) => {
+      if (object instanceof THREE.Bone) {
+        if (object.name === 'UpperArm.L') leftUpperArm = object;
+        if (object.name === 'UpperArm.R') rightUpperArm = object;
+      }
+    });
+    return { leftUpperArm, rightUpperArm };
+  }, [clone]);
+
+  useFrame((state, delta) => {
     if (!grp.current) return;
+
+    const t = state.clock.getElapsedTime();
 
     // Orbit
     const SPEED = 0.5;
@@ -258,7 +257,7 @@ function GlobeRunner() {
     grp.current.position.set(x, y, z);
 
     // Orientation
-    const normal  = new THREE.Vector3(x, y, z).normalize();
+    const normal = new THREE.Vector3(x, y, z).normalize();
     const tx = R * Math.cos(a);
     const ty = -R * Math.sin(TILT) * Math.sin(a);
     const tz = -R * Math.cos(TILT) * Math.sin(a);
@@ -272,6 +271,19 @@ function GlobeRunner() {
     const m = new THREE.Matrix4().makeBasis(right, up, forward);
     grp.current.quaternion.setFromRotationMatrix(m);
     grp.current.rotateX(-0.15);
+
+    // Baisser les bras (shoulderRotation)
+    const shoulderRotation = 1.15;
+    const breathing = Math.sin(t * 1.5) * 0.02;
+    const boneSpeed = 0.1;
+    if (armBones.leftUpperArm) {
+      armBones.leftUpperArm.rotation.z = THREE.MathUtils.lerp(armBones.leftUpperArm.rotation.z, shoulderRotation + breathing, boneSpeed);
+      armBones.leftUpperArm.rotation.x = THREE.MathUtils.lerp(armBones.leftUpperArm.rotation.x, 0.15, boneSpeed);
+    }
+    if (armBones.rightUpperArm) {
+      armBones.rightUpperArm.rotation.z = THREE.MathUtils.lerp(armBones.rightUpperArm.rotation.z, -shoulderRotation - breathing, boneSpeed);
+      armBones.rightUpperArm.rotation.x = THREE.MathUtils.lerp(armBones.rightUpperArm.rotation.x, 0.15, boneSpeed);
+    }
   });
 
   return (
@@ -290,7 +302,7 @@ function GlobeRunner() {
 function Scene() {
   const groupRef = useRef<THREE.Group>(null!);
   // velRef holds current rotational velocity
-  const velRef  = useRef({ x: AUTO_X, y: AUTO_Y });
+  const velRef = useRef({ x: AUTO_X, y: AUTO_Y });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
 
   const positions = useMemo(() => fibonacciSphere(skillsData.length, RADIUS), []);
@@ -401,9 +413,9 @@ export function Globe() {
         pointerEvents: 'none', userSelect: 'none',
       }}>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f97316" strokeWidth="2">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="8" x2="12" y2="12"/>
-          <line x1="12" y1="12" x2="16" y2="14"/>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="12" x2="16" y2="14" />
         </svg>
         Drag to rotate · Hover to inspect
       </div>

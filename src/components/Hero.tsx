@@ -48,9 +48,9 @@ function Typewriter({ words, typingSpeed = 100, deletingSpeed = 50, pauseTime = 
   { tokens: [ {text: "const ", className: "text-teal-400"}, {text: "Portfolio", className: "text-white"}, {text: " = () => {", className: "text-white"} ] },
   { tokens: [ {text: "  return (", className: "text-teal-400"} ] },
   { tokens: [ {text: "    <", className: "text-white"}, {text: "Developer", className: "text-gold-400"} ] },
-  { tokens: [ {text: "      name", className: "text-teal-300"}, {text: "=", className: "text-white"}, {text: "\"Ouzfeya\"", className: "text-blue-400"} ] },
-  { tokens: [ {text: "      role", className: "text-teal-300"}, {text: "=", className: "text-white"}, {text: "\"Full Stack Engineer\"", className: "text-blue-400"} ] },
-  { tokens: [ {text: "      passion", className: "text-teal-300"}, {text: "=", className: "text-white"}, {text: "\"Engineering Beyond Boundaries\"", className: "text-blue-400"} ] },
+  { tokens: [ {text: "      name", className: "text-teal-300"}, {text: "=", className: "text-white"}, {text: "\"Ousmane Faye\"", className: "text-blue-400"} ] },
+  { tokens: [ {text: "      role", className: "text-teal-300"}, {text: "=", className: "text-white"}, {text: "\"Elève Ingénieur en Informatique\"", className: "text-blue-400"} ] },
+  { tokens: [ {text: "      passion", className: "text-teal-300"}, {text: "=", className: "text-white"}, {text: "\"Building Innovative Systems\"", className: "text-blue-400"} ] },
   { tokens: [ {text: "    />", className: "text-white"} ] },
   { tokens: [ {text: "  );", className: "text-teal-400"} ] },
   { tokens: [ {text: "};", className: "text-white"} ] },
@@ -88,15 +88,15 @@ export function Hero() {
               <span className="bg-clip-text text-transparent" style={{
                 backgroundImage: 'linear-gradient(90deg, #00f0ff 0%, #0080ff 50%, #ffb703 100%)'
               }}>
-                Ouzfeya
+                Ousmane Faye
               </span>
             </h1>
 
             <p className="text-lg text-gray-400 max-w-lg leading-relaxed">
               <span className="text-teal-400 font-mono font-bold">
-                <Typewriter words={['<Architect />', '<Software Engineer />', '<Full Stack Dev />', '<Problem Solver />']} />
+                <Typewriter words={['<Full Stack Dev />', '<React Engineer />', '<Java Spring />', '<Problem Solver />']} />
               </span>{' '}
-              Engineering Beyond Boundaries. Specializing in distributed systems, real-time architecture, and high-performance applications.
+              Étudiant en DIC1 Informatique à l'ESP Dakar. Je conjugue rigueur technique, créativité et impact concret.
             </p>
           </div>
 
@@ -154,7 +154,7 @@ export function Hero() {
           {/* Tech badges */}
           <div className="flex flex-wrap gap-2 items-center">
             <span className="text-xs font-mono text-gray-500 mr-1">LOADED_MODULES:</span>
-            {['REACT', 'NEXT.JS', 'NODE.JS', 'TYPESCRIPT', 'JAVA', 'SPRING'].map(tech => (
+            {['REACT', 'TYPESCRIPT', 'JAVA', 'SPRING BOOT', 'TAILWIND', 'DOCKER'].map(tech => (
               <span key={tech} className="px-2 py-1 border border-white/5 bg-white/5 text-teal-100/70 text-[10px] font-mono rounded hover:border-teal-500/30 hover:text-teal-400 transition-colors cursor-default">
                 {tech}
               </span>

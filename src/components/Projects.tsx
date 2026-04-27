@@ -2,43 +2,49 @@ import { useState, useRef, MouseEvent } from 'react';
 import { FolderOpen, Book, Star, ExternalLink, GitFork } from 'lucide-react';
 
 const repositories = [
-  { name: 'Portfolio', language: 'TypeScript', color: '#3178c6', updated: 'Updated 1 day ago', url: 'https://github.com/ouzfeya7/Portfolio' },
-  { name: 'TranspoBot', language: 'JavaScript', color: '#f1e05a', updated: 'Updated 2 days ago', url: 'https://github.com/ouzfeya7/TranspoBot' },
+  { name: 'Portfolio', language: 'TypeScript', color: '#3178c6', updated: 'Updated 5 hours ago', url: 'https://github.com/ouzfeya7/Portfolio', private: true },
+  { name: 'TranspoBot', language: 'TypeScript', color: '#3178c6', updated: 'Updated last week', url: 'https://github.com/ouzfeya7/TranspoBot', private: true },
+  { name: 'SETER', language: 'TypeScript', color: '#3178c6', updated: 'Updated on Mar 26', url: 'https://github.com/ouzfeya7/SETER', private: true },
+  { name: 'edconnekt', language: 'TypeScript', color: '#3178c6', updated: 'Updated on Feb 14', url: 'https://github.com/ouzfeya7/edconnekt', private: true },
+  { name: 'windsurf-project-2', language: 'JavaScript', color: '#f1e05a', updated: 'Updated on Feb 14', url: 'https://github.com/ouzfeya7/windsurf-project-2', private: true },
+  { name: 'abonnement-scolaire-app', language: 'JavaScript', color: '#f1e05a', updated: 'Updated on May 23', url: 'https://github.com/ouzfeya7/abonnement-scolaire-app', private: true },
+  { name: 'daaralll_bi', language: 'HTML', color: '#e34c26', updated: 'Updated on Apr 7', url: 'https://github.com/ouzfeya7/daaralll_bi', private: false },
+  { name: 'Daaral_bi', language: 'PHP', color: '#4F5D95', updated: 'Updated on Apr 7', url: 'https://github.com/ouzfeya7/Daaral_bi', private: true },
 ];
 
 const pinnedProjects = [
   {
-    name: 'TrackMate Journey Tracking',
-    description: 'Production-ready cross-platform journey tracking platform with real-time GPS tracking, intelligent fuel estimation, social features, and multi-mode transport...',
-    language: 'Spring Boot', color: '#f1e05a',
-    stars: 23, forks: 10,
-    tags: ['Spring Boot', 'Java', 'Kafka', 'PostgreSQL', 'ScyllaDB', 'Redis', 'React', 'Flutter'],
-    github: '#', demo: '#'
+    name: 'TranspoBot',
+    description: 'Le projet TranspoBot est une application de gestion de transport urbain qui utilise un pattern Text-to-SQL pour permettre aux gestionnaires d\'interroger les données en langage naturel.',
+    language: 'TypeScript', color: '#3178c6',
+    stars: 1, forks: 0,
+    tags: ['TypeScript', 'Text-to-SQL', 'AI', 'NLP', 'React', 'Tailwind CSS'],
+    github: 'https://github.com/ouzfeya7/TranspoBot', demo: '#'
   },
   {
-    name: 'Ripple',
-    description: 'Ripple is a production-ready, decentralized peer-to-peer messaging application that operates entirely over Bluetooth Low Energy (BLE) mesh networks.',
-    language: 'Flutter', color: '#54c5f8',
-    stars: 54, forks: 9,
-    tags: ['Flutter', 'Next.js', 'TypeScript', 'Kotlin', 'Bluetooth Low Energy', 'X25519'],
-    github: '#', demo: '#'
+    name: 'edconnekt',
+    description: 'Application éducative de suivi individuel des élèves. Plateforme pour centraliser le suivi des élèves (progression, compétences, référentiels) et faciliter le pilotage pédagogique.',
+    language: 'TypeScript', color: '#3178c6',
+    stars: 1, forks: 0,
+    tags: ['TypeScript', 'React', 'Tailwind CSS', 'Next.js'],
+    github: 'https://github.com/ouzfeya7/edconnekt', demo: '#'
   },
   {
-    name: 'StockLens',
-    description: 'AI-Powered Stock Market Analysis and Investment Advisor. This application is not for real trading, but rather a mock analytical platform for educational and decision...',
-    language: 'React', color: '#61dafb',
-    stars: 57, forks: 12,
-    tags: ['React', 'TypeScript', 'Python', 'TensorFlow', 'PostgreSQL', 'Node.js', 'Express'],
-    github: '#', demo: '#'
+    name: 'SETER',
+    description: 'Application mobile du Train Express Régional. Permet aux usagers de planifier leurs trajets, consulter les horaires et gérer leurs abonnements de manière simplifiée.',
+    language: 'TypeScript', color: '#3178c6',
+    stars: 1, forks: 0,
+    tags: ['TypeScript', 'React Native', 'Mobile App', 'Transport'],
+    github: 'https://github.com/ouzfeya7/SETER', demo: '#'
   },
   {
-    name: 'ResuMate',
-    description: "A full-stack resume builder application that allows users to create ATS-optimized resumes in minutes. It features real-time previews, professional templates, smart writi...",
-    language: 'Next.js 14', color: '#f1e05a',
-    stars: 36, forks: 20,
-    tags: ['Next.js 14', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Google Gemini API', 'Framer Motion'],
-    github: '#', demo: '#'
-  }
+    name: 'Portfolio',
+    description: 'Portfolio personnel futuriste avec un robot 3D interactif, des animations avancées, un terminal interactif et une expérience utilisateur immersive.',
+    language: 'TypeScript', color: '#3178c6',
+    stars: 0, forks: 0,
+    tags: ['React', 'TypeScript', 'Three.js', 'Tailwind CSS', 'Vite'],
+    github: 'https://github.com/ouzfeya7/Portfolio', demo: '#'
+  },
 ];
 
 function HolographicCard({ children }: { children: React.ReactNode }) {
@@ -132,7 +138,7 @@ export function Projects() {
                       {repo.name}
                     </span>
                     <span className="text-[10px] border border-teal-500/20 rounded-full px-2 py-0.5 text-teal-500/70">
-                      Public
+                      {repo.private ? 'Private' : 'Public'}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-gray-500 group-hover:text-gray-400 transition-colors">

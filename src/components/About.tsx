@@ -1,4 +1,5 @@
 import { Terminal, Cpu, CodeXml, Coffee } from 'lucide-react';
+import profileImg from '../assets/ma-photo.jpeg';
 
 export function About() {
   return (
@@ -12,7 +13,7 @@ export function About() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 items-start">
-          
+
           {/* Left — Profile card */}
           <div className="relative group">
             <div className="relative terminal-card p-8 overflow-hidden backdrop-blur-xl bg-[#0a0a0a]/60 transition-colors duration-500 group-hover:bg-[#0a0a0a]/80" style={{ boxShadow: '0 0 30px rgba(0, 240, 255, 0.05)' }}>
@@ -28,9 +29,10 @@ export function About() {
                 <div className="absolute inset-2 rounded-full border border-gold-400/30 animate-spin-slow group-hover:border-gold-300/60 transition-colors duration-500" style={{ borderLeftColor: 'transparent', borderRightColor: 'transparent' }}></div>
                 <div className="absolute inset-4 rounded-full overflow-hidden">
                   <img
-                    alt="Ouzfeya"
-                    src="https://abdulmomin.dev/images/avatar.jpg"
-                    className="w-full h-full object-cover grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700"
+                    alt="Ousmane Faye"
+                    src={profileImg}
+                    onError={(e) => { e.currentTarget.src = 'https://ui-avatars.com/api/?name=Ousmane+Faye&background=00f0ff&color=0a0a0a&size=256&bold=true'; }}
+                    className="w-full h-full object-cover transition-all duration-700"
                   />
                 </div>
                 <div className="absolute bottom-4 right-4 w-3.5 h-3.5 bg-teal-400 rounded-full border-2 border-[#141414] animate-pulse" style={{ boxShadow: '0 0 10px rgba(0,240,255,0.8)' }}></div>
@@ -40,15 +42,15 @@ export function About() {
               <div className="font-mono text-sm space-y-3 relative z-10">
                 <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
                   <span className="text-gray-500 text-xs tracking-wider">OPERATOR</span>
-                  <span className="text-teal-400 font-bold tracking-widest text-xs group-hover:text-teal-300 transition-colors">OUZFEYA</span>
+                  <span className="text-teal-400 font-bold tracking-widest text-xs group-hover:text-teal-300 transition-colors">OUSMANE FAYE</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
                   <span className="text-gray-500 text-xs tracking-wider">ROLE</span>
-                  <span className="text-gold-400 text-xs">FULL_STACK_SOFTWARE_ENGINEER</span>
+                  <span className="text-gold-400 text-xs">ELÈVE_INGÉNIEUR_INFORMATIQUE</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
                   <span className="text-gray-500 text-xs tracking-wider">LOCATION</span>
-                  <span className="text-white text-xs">Gujranwala, Pakistan</span>
+                  <span className="text-white text-xs">Dakar, Rufisque Nord</span>
                 </div>
                 <div className="flex justify-between items-center py-2">
                   <span className="text-gray-500 text-xs tracking-wider">STATUS</span>
@@ -74,17 +76,17 @@ export function About() {
                   <span className="text-teal-400">➜</span> <span className="text-gold-400">whoami</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  Software Engineer specializing in end-to-end web applications and POS systems from React/Next.js frontends to NestJS, Spring Boot backends, and AWS infrastructure. Currently engineering scalable, production-grade solutions at EboSoft while taking on freelance projects that demand clean architecture and real delivery.
+                  Étudiant en DIC1 Informatique à l'École Supérieure Polytechnique de Dakar. Je combine une solide maîtrise de la programmation et de la conception logicielle à une curiosité pour les systèmes complexes et les technologies innovantes.
                 </p>
                 <p>
                   <span className="text-teal-400">➜</span> <span className="text-gold-400">cat</span>{' '}
                   <span className="text-white">mission.txt</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  Translating complex business requirements into robust technical solutions. Currently focused on{' '}
-                  <strong className="text-teal-300">Microservices</strong>,{' '}
-                  <strong className="text-teal-300">Real-time Systems</strong>, and{' '}
-                  <strong className="text-gold-400">AI Integration</strong>.
+                  Motivé et adaptable, je cherche à mettre mes compétences au service de projets interdisciplinaires et durables, tout en développant un profil international. Focus actuel :{' '}
+                  <strong className="text-teal-300">Full Stack (React / Spring Boot)</strong>,{' '}
+                  <strong className="text-teal-300">Architecture API REST</strong> et{' '}
+                  <strong className="text-gold-400">CI/CD &amp; Docker</strong>.
                 </p>
               </div>
             </div>
@@ -92,8 +94,8 @@ export function About() {
             {/* Stats */}
             <div className="grid grid-cols-3 gap-4">
               {[
-                { icon: Cpu, label: 'EXPERIENCE', value: '4+', unit: 'YRS', color: 'text-teal-400', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
-                { icon: CodeXml, label: 'PROJECTS', value: '60+', unit: 'DEP', color: 'text-gold-400', bg: 'bg-gold-500/5', border: 'border-gold-500/20' },
+                { icon: Cpu, label: 'FORMATION', value: 'DIC1', unit: 'ESP', color: 'text-teal-400', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
+                { icon: CodeXml, label: 'PROJECTS', value: '5+', unit: 'DEP', color: 'text-gold-400', bg: 'bg-gold-500/5', border: 'border-gold-500/20' },
                 { icon: Coffee, label: 'CAFFEINE', value: '∞', unit: 'ml', color: 'text-teal-300', bg: 'bg-teal-300/5', border: 'border-teal-300/20' },
               ].map((stat) => (
                 <div key={stat.label} className={`terminal-card p-4 card-hover backdrop-blur-xl ${stat.bg} ${stat.border}`}>

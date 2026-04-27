@@ -8,8 +8,8 @@ interface InteractiveTerminalProps {
 
 export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProps) {
   const [history, setHistory] = useState<{ type: 'input' | 'output' | 'error' | 'success' | 'warning'; text: string }[]>([
-    { type: 'output', text: 'OUZFEYA OS [Version 2.5.0]' },
-    { type: 'output', text: '(c) 2026 Ouzfeya. All rights reserved.' },
+    { type: 'output', text: 'OUSMANE FAYE OS [Version 2.5.0]' },
+    { type: 'output', text: '(c) 2026 Ousmane Faye. All rights reserved.' },
     { type: 'output', text: '' },
     { type: 'warning', text: 'SYSTEM IS ONLINE. Type "help" to see available commands.' },
   ]);
@@ -54,20 +54,21 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
           { type: 'error', text: '  exit       - Terminate session' },
         ];
       } else if (c === 'about') {
-        responses = [{ type: 'output', text: 'Ouzfeya: Full Stack Software Engineer. Specialized in React, TypeScript, and Node.js.' }];
+        responses = [{ type: 'output', text: 'Ousmane Faye: Élève Ingénieur Informatique à l\'ESP Dakar. Spécialisé en Full Stack (React, Spring Boot) et Innovation Logicielle.' }];
       } else if (c === 'skills') {
         responses = [
           { type: 'output', text: 'Loading modules...' },
-          { type: 'success', text: '[OK] React, Next.js, Node.js' },
-          { type: 'success', text: '[OK] TypeScript, Java, Spring Boot' },
-          { type: 'success', text: '[OK] AWS, Docker, Kubernetes' }
+          { type: 'success', text: '[OK] React, TypeScript, Tailwind CSS' },
+          { type: 'success', text: '[OK] Java, Spring Boot, PHP, SQL' },
+          { type: 'success', text: '[OK] Docker, CI/CD, Git/GitHub' }
         ];
       } else if (c === 'projects') {
-        responses = [{ type: 'output', text: 'Loaded 2 active repositories: Portfolio, TranspoBot. Scroll down to view the constellations.' }];
+        responses = [{ type: 'output', text: 'Loaded 6 active repositories (including 3 private). Key systems: Portfolio, TranspoBot, EDConnekt. Scroll down to view the constellations.' }];
       } else if (c === 'contact') {
         responses = [
           { type: 'output', text: 'Establishing secure connection...' },
-          { type: 'success', text: 'Email: contact@ouzfeya.me' },
+          { type: 'success', text: 'Email: of.faye7@gmail.com' },
+          { type: 'success', text: 'LinkedIn: ousmane-faye-3b41192a9' },
           { type: 'success', text: 'GitHub: @ouzfeya7' }
         ];
       } else if (c === 'clear') {

@@ -18,12 +18,12 @@ export function Experience() {
           <div className="absolute left-8 top-0 bottom-0 w-px bg-orange-900/50 lg:hidden"></div>
           
           <div className="space-y-16">
-            {/* Experience 1 */}
+            {/* Experience 1 - DIC1 ESP */}
             <div className="git-commit relative flex flex-col lg:flex-row-reverse items-center gap-10">
               <div className="hidden lg:flex w-1/2 justify-start">
                 <div className="flex items-center gap-2 bg-[#1e1e1e] px-4 py-2 rounded-full border border-orange-500/20">
                   <Calendar className="w-3.5 h-3.5 text-orange-400" />
-                  <span className="font-mono text-xs text-gray-400">2024-05 - Present</span>
+                  <span className="font-mono text-xs text-gray-400">2024 - 2025</span>
                 </div>
               </div>
               
@@ -39,27 +39,28 @@ export function Experience() {
                   <div className="bg-[#1e1e1e] rounded-lg border border-dark-300 overflow-hidden hover:border-orange-500/30 transition-all duration-300 shadow-xl group-hover:shadow-2xl hover:-translate-y-1">
                     <div className="bg-[#252526] px-4 py-2 border-b border-dark-300 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs text-yellow-500">a1b2ca2</span>
-                        <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[10px] font-mono border border-blue-500/20">HEAD -&gt; engineer</span>
+                        <span className="font-mono text-xs text-yellow-500">d1c2e3f</span>
+                        <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[10px] font-mono border border-blue-500/20">HEAD -&gt; main</span>
                       </div>
-                      <span className="font-mono text-[10px] text-gray-500">EboSoft Solutions</span>
+                      <span className="font-mono text-[10px] text-gray-500">ESP Dakar</span>
                     </div>
                     
                     <div className="p-6">
                       <div className="lg:hidden mb-4 flex items-center gap-2 text-xs text-gray-500 font-mono">
                         <Calendar className="w-3 h-3" />
-                        2024-05 - Present
+                        2024 - 2025
                       </div>
                       <h3 className="text-lg font-bold text-white mb-1 group-hover:text-orange-400 transition-colors">
-                        Full Stack Engineer <span className="text-gray-500 font-normal text-sm">@ EboSoft Solutions</span>
+                        DUT Informatique <span className="text-gray-500 font-normal text-sm">@ École Supérieure Polytechnique - Dakar</span>
                       </h3>
+                      <p className="text-sm text-teal-400 font-mono mt-1">Mention : Très Bien</p>
                       <div className="mt-4 space-y-2 font-mono text-sm text-gray-400">
                         <p className="leading-relaxed border-l-2 border-orange-500/20 pl-4 py-1">
-                          Leading end-to-end development of scalable web applications and POS systems using React, Next.js, NestJS, and Spring Boot. Architecting cloud infrastructure on AWS with Docker, ensuring performance and reliability across both enterprise and retail-facing products.
+                          Développement en équipe de fonctionnalités front (interfaces React, modales, navigation, intégration API) et contribution backend Java/Spring Boot. Participation à l’industrialisation via Docker et CI/CD, avec Git/GitHub et tests (JUnit/Jest).
                         </p>
                       </div>
                       <div className="mt-6 flex flex-wrap gap-2">
-                        {['React', 'Next.js', 'TypeScript', 'NestJS', 'Spring Boot', 'MongoDB', 'AWS', 'Docker', 'Git', 'Jira', 'Figma'].map(tech => (
+                        {['React', 'TypeScript', 'Java', 'Spring Boot', 'REST API', 'SQL (MySQL/Oracle)', 'Docker', 'CI/CD', 'Git/GitHub', 'JUnit', 'Jest'].map(tech => (
                           <span key={tech} className="px-2 py-1 text-[10px] font-mono rounded bg-orange-500/5 text-orange-300 border border-orange-500/20">
                             {tech}
                           </span>
@@ -70,13 +71,10 @@ export function Experience() {
                     <div className="bg-[#111] px-4 py-2 border-t border-dark-300 flex items-center gap-4 text-[10px] font-mono text-gray-500">
                       <div className="flex items-center gap-1">
                         <FileCode className="w-3 h-3" />
-                        <span>11 files changed</span>
+                        <span>2 projets majeurs</span>
                       </div>
                       <div className="flex items-center gap-1 text-green-500/80">
-                        <span>+100 insertions</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-red-500/80">
-                        <span>-10 deletions</span>
+                        <span>+1000 lignes de code</span>
                       </div>
                     </div>
                   </div>
@@ -84,12 +82,12 @@ export function Experience() {
               </div>
             </div>
             
-            {/* Experience 2 */}
+            {/* Experience 2 - Bachelor CS */}
             <div className="git-commit relative flex flex-col lg:flex-row items-center gap-10 ">
               <div className="hidden lg:flex w-1/2 justify-end">
                 <div className="flex items-center gap-2 bg-[#1e1e1e] px-4 py-2 rounded-full border border-orange-500/20">
                   <Calendar className="w-3.5 h-3.5 text-orange-400" />
-                  <span className="font-mono text-xs text-gray-400">2022-06 - 2024-05</span>
+                  <span className="font-mono text-xs text-gray-400">2022 - 2023</span>
                 </div>
               </div>
               
@@ -105,27 +103,28 @@ export function Experience() {
                   <div className="bg-[#1e1e1e] rounded-lg border border-dark-300 overflow-hidden hover:border-orange-500/30 transition-all duration-300 shadow-xl group-hover:shadow-2xl hover:-translate-y-1">
                     <div className="bg-[#252526] px-4 py-2 border-b border-dark-300 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs text-yellow-500">a1b2ca1</span>
-                        <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[10px] font-mono border border-blue-500/20">HEAD -&gt; developer</span>
+                        <span className="font-mono text-xs text-yellow-500">b2c3d4e</span>
+                        <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[10px] font-mono border border-blue-500/20">HEAD -&gt; bachelor</span>
                       </div>
-                      <span className="font-mono text-[10px] text-gray-500">Freelance - Upwork/ Fiverr</span>
+                      <span className="font-mono text-[10px] text-gray-500">ESP Dakar</span>
                     </div>
                     
                     <div className="p-6">
                       <div className="lg:hidden mb-4 flex items-center gap-2 text-xs text-gray-500 font-mono">
                         <Calendar className="w-3 h-3" />
-                        2022-06 - 2024-05
+                        2022 - 2023
                       </div>
                       <h3 className="text-lg font-bold text-white mb-1 group-hover:text-orange-400 transition-colors">
-                        Full Stack Developer <span className="text-gray-500 font-normal text-sm">@ Freelance - Upwork/ Fiverr</span>
+                        Bachelor of Computer Science <span className="text-gray-500 font-normal text-sm">@ ESP Dakar</span>
                       </h3>
+                      <p className="text-sm text-teal-400 font-mono mt-1">Mention : Assez Bien &middot; Série S1</p>
                       <div className="mt-4 space-y-2 font-mono text-sm text-gray-400">
                         <p className="leading-relaxed border-l-2 border-orange-500/20 pl-4 py-1">
-                          Developed and maintained web applications
+                          Formation en algorithmique, structures de données, programmation orientée objet et bases de données. Introduction aux fondamentaux de l’ingénierie logicielle.
                         </p>
                       </div>
                       <div className="mt-6 flex flex-wrap gap-2">
-                        {['JavaScript', 'Express', 'PostgreSQL', 'React'].map(tech => (
+                        {['Java', 'C', 'Python', 'SQL', 'Algorithmes', 'Machine Learning (pandas)'].map(tech => (
                           <span key={tech} className="px-2 py-1 text-[10px] font-mono rounded bg-orange-500/5 text-orange-300 border border-orange-500/20">
                             {tech}
                           </span>
@@ -136,13 +135,10 @@ export function Experience() {
                     <div className="bg-[#111] px-4 py-2 border-t border-dark-300 flex items-center gap-4 text-[10px] font-mono text-gray-500">
                       <div className="flex items-center gap-1">
                         <FileCode className="w-3 h-3" />
-                        <span>4 files changed</span>
+                        <span>1 an de formation</span>
                       </div>
                       <div className="flex items-center gap-1 text-green-500/80">
-                        <span>+120 insertions</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-red-500/80">
-                        <span>-15 deletions</span>
+                        <span>+solides bases</span>
                       </div>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 import { CodeXml, Terminal, Cpu, GitBranch, FolderOpen, BookOpen, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import profileImg from '../assets/ma-photo.jpeg';
 
 export function RightNav() {
   const [activeSection, setActiveSection] = useState('hero');
@@ -88,7 +89,12 @@ export function RightNav() {
       <div className="fixed bottom-8 right-8 z-50 hidden lg:block">
         <a href="#hero" className="relative block w-12 h-12 rounded-full p-1 border border-white/10 bg-[#1e1e1e] hover:border-orange-500/50 transition-colors cursor-pointer group shadow-lg">
           <div className="w-full h-full rounded-full overflow-hidden">
-            <img src="https://abdulmomin.dev/images/avatar.jpg" alt="Ouzfeya" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+            <img 
+              src={profileImg} 
+              alt="Ousmane Faye" 
+              onError={(e) => { e.currentTarget.src = 'https://ui-avatars.com/api/?name=Ousmane+Faye&background=00f0ff&color=0a0a0a&size=256&bold=true'; }}
+              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
+            />
           </div>
           <div className="absolute top-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-[#1e1e1e] group-hover:animate-pulse"></div>
         </a>

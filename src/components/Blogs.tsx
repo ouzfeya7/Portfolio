@@ -2,40 +2,37 @@ import { BookOpen, Calendar, Clock, ChevronRight, Pin, Tag } from 'lucide-react'
 
 const blogs = [
   {
-    title: 'AI Agents Are Changing How We Write Software — And Most Devs...',
-    description: "AI agents don't just autocomplete your code anymore. They plan, execute, debug, and ship. Here's what that actually means for software...",
-    date: 'Feb 10, 2026',
-    readTime: '4 min read',
-    tags: ['AI', 'SOFTWARE ENGINEERING', 'DEVELOPER TOOLS'],
+    title: 'Modernizing Student Tracking with React and Spring Boot',
+    description: "Developing EDConnekt taught me the importance of a clean REST API and a responsive UI. Here's how I architected the frontend-backend communication...",
+    date: 'Mar 15, 2026',
+    readTime: '5 min read',
+    tags: ['REACT', 'SPRING BOOT', 'REST API'],
     pinned: true,
-    // terminal screenshot style image
-    terminalContent: `user@terminal:~$ ls -l /var/project/src
-drwxr-xr-4 apr  600 30 04:32 components/
--rw-r--r-- 4 apr 1094 30% 34:32 app.js
--rw-r--r-- 4 apr 1338 Git commit 42:30 node_modules [loaded 68 hooks
-Email [NOTIFY] font: Updated 12 hooks
-3.7.1.0→merge: 2.8.0→untitled.js (1.0→in stable)
--rwxrwxrwx 4 apr 150 5 /var/node-tools
-> git commit -m "init: hello, world 🚀"`
+    terminalContent: `user@esp:~/edconnekt$ ls -la
+total 42
+drwxr-xr-x 4 faye staff 128 Mar 15 10:20 src/
+drwxr-xr-x 2 faye staff  64 Mar 15 10:21 docker/
+-rw-r--r-- 1 faye staff 548 Mar 15 10:22 pom.xml
+-rw-r--r-- 1 faye staff 234 Mar 15 10:23 Dockerfile
+> git status
+On branch main: Your branch is up to date.
+nothing to commit, working tree clean`
   },
   {
-    title: "Almost Half of AI-Written Code Fails in Production — Here's Why That...",
-    description: "A new report found that 44% of AI-generated code breaks when it hits real users. Not in testing. In production. Here's what's actually...",
-    date: 'Apr 17, 2026',
-    readTime: '6 min read',
-    tags: [],
+    title: "The Journey of a CS Student at ESP Dakar",
+    description: "From algorithms in C to building production-ready applications. My experience in the DIC1 Informatique program and how it shaped my technical rigour.",
+    date: 'Apr 20, 2026',
+    readTime: '7 min read',
+    tags: ['EDUCATION', 'ESP DAKAR', 'DIC1'],
     pinned: true,
-    terminalContent: `Traceback (most recent call last):
-  File "process_strategy", line 13, in process_str
-    results = validate_data(data)
-  File "api/1000", line 91, in validate_data
-    data_logger.log.event({"process": 1})
-  File "Themeader.py", line 35, in validate
-    data_agent = new_input.read()
-[ERROR] Line 22: results = validate_data(attr=True)
-[ERROR] Errno: direxp (q) input/handler (undefined)
-[ERROR] Critical Privacy: Process Matter! (undefined)
-[ERROR] Memory address violation (ENFORCED)`
+    terminalContent: `# include <stdio.h>
+int main() {
+    printf("Hello from ESP Dakar!\\n");
+    return 0;
+}
+[SUCCESS] Compilation finished.
+[RUNNING] ./student_life
+> My current focus: Software Engineering & Innovation.`
   }
 ];
 

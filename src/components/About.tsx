@@ -92,7 +92,7 @@ export function About() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
                 { icon: Cpu, label: 'FORMATION', value: 'DIC1', unit: 'ESP', color: 'text-teal-400', bg: 'bg-teal-500/5', border: 'border-teal-500/20' },
                 { icon: CodeXml, label: 'PROJECTS', value: '5+', unit: 'DEP', color: 'text-gold-400', bg: 'bg-gold-500/5', border: 'border-gold-500/20' },

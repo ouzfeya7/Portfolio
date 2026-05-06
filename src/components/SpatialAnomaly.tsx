@@ -793,7 +793,15 @@ export function SpatialAnomaly() {
 
   // Priorité : voix > texte > section du site
   const scenario = useMemo(() => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     const updated = { ...baseScenario };
+    
+    // On mobile, center the robot
+    if (isMobile) {
+      updated.x = 0;
+      updated.y = -1.2; // Move up a bit on mobile to be more visible
+    }
+
     const activeAnim = voiceAnim ?? textAnim;
     const activeMotion = voiceMotion ?? textMotion;
     if (activeAnim) updated.anim = activeAnim;

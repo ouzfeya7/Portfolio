@@ -127,7 +127,7 @@ export function Contact() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4 flex flex-col grow">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="block text-[10px] font-mono text-teal-500/70 uppercase tracking-wider">Name</label>
                     <input required type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Your Name" className="w-full bg-[#111]/50 border border-teal-500/10 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-400/50 focus:bg-[#111] font-mono transition-all" />

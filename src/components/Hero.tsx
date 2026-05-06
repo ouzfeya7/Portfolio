@@ -72,7 +72,7 @@ export function Hero() {
       <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-16 grid lg:grid-cols-2 gap-16 items-center w-full">
         
         {/* Left — Text */}
-        <div className="space-y-7 text-left order-2 lg:order-1">
+        <div className="space-y-7 text-left order-1 lg:order-1">
           <div className="space-y-5">
             {/* Status badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-teal-500/25 bg-teal-500/5 text-teal-400 text-xs font-mono">
@@ -163,7 +163,7 @@ export function Hero() {
         </div>
 
         {/* Right — Code Editor */}
-        <div className="order-1 lg:order-2">
+        <div className="order-2 lg:order-2">
           <div className="terminal-card overflow-hidden shadow-2xl" style={{
             boxShadow: '0 25px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,240,255,0.08)'
           }}>
@@ -182,7 +182,7 @@ export function Hero() {
             </div>
 
             {/* Code */}
-            <div className="p-5" style={{ background: '#0d0d0d' }}>
+            <div className="p-5 overflow-x-auto scrollbar-thin scrollbar-thumb-teal-500/20" style={{ background: '#0d0d0d' }}>
               <CodeTypingBlock lines={heroCodeLines} typingSpeed={100} initialDelay={800} />
 
               {/* Buttons */}

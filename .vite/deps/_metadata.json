@@ -1,8 +1,124 @@
 {
-  "hash": "ac345708",
+  "hash": "9ed876d7",
   "configHash": "49fdbd82",
-  "lockfileHash": "859ffd31",
-  "browserHash": "a4615897",
-  "optimized": {},
-  "chunks": {}
+  "lockfileHash": "1541cd34",
+  "browserHash": "fe19e6be",
+  "optimized": {
+    "@emailjs/browser": {
+      "src": "../../node_modules/@emailjs/browser/es/index.js",
+      "file": "@emailjs_browser.js",
+      "fileHash": "6b443388",
+      "needsInterop": false
+    },
+    "@react-three/drei": {
+      "src": "../../node_modules/@react-three/drei/index.js",
+      "file": "@react-three_drei.js",
+      "fileHash": "ae7854f6",
+      "needsInterop": false
+    },
+    "@react-three/fiber": {
+      "src": "../../node_modules/@react-three/fiber/dist/react-three-fiber.esm.js",
+      "file": "@react-three_fiber.js",
+      "fileHash": "ee04a2cd",
+      "needsInterop": false
+    },
+    "framer-motion": {
+      "src": "../../node_modules/framer-motion/dist/es/index.mjs",
+      "file": "framer-motion.js",
+      "fileHash": "1779a9bf",
+      "needsInterop": false
+    },
+    "gsap": {
+      "src": "../../node_modules/gsap/index.js",
+      "file": "gsap.js",
+      "fileHash": "e6da1fd4",
+      "needsInterop": false
+    },
+    "gsap/ScrollTrigger": {
+      "src": "../../node_modules/gsap/ScrollTrigger.js",
+      "file": "gsap_ScrollTrigger.js",
+      "fileHash": "94c8ab69",
+      "needsInterop": false
+    },
+    "lenis": {
+      "src": "../../node_modules/lenis/dist/lenis.mjs",
+      "file": "lenis.js",
+      "fileHash": "ff43ecaf",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../node_modules/lucide-react/dist/esm/lucide-react.mjs",
+      "file": "lucide-react.js",
+      "fileHash": "0b0f8200",
+      "needsInterop": false
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "1db6fc77",
+      "needsInterop": true
+    },
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "4c077605",
+      "needsInterop": true
+    },
+    "react/jsx-dev-runtime": {
+      "src": "../../node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "e15fdfef",
+      "needsInterop": true
+    },
+    "three-stdlib": {
+      "src": "../../node_modules/three-stdlib/index.js",
+      "file": "three-stdlib.js",
+      "fileHash": "45fae7a1",
+      "needsInterop": false
+    },
+    "three": {
+      "src": "../../node_modules/three/build/three.module.js",
+      "file": "three.js",
+      "fileHash": "ff655c9b",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-CYJPkc-J": {
+      "file": "chunk-CYJPkc-J.js",
+      "isDynamicEntry": false
+    },
+    "client-BbDH4LXb": {
+      "file": "client-BbDH4LXb.js",
+      "isDynamicEntry": false
+    },
+    "hls-CPIfIjaB": {
+      "file": "hls-CPIfIjaB.js",
+      "isDynamicEntry": false
+    },
+    "jsx-runtime-Ff5JyrwJ": {
+      "file": "jsx-runtime-Ff5JyrwJ.js",
+      "isDynamicEntry": false
+    },
+    "react-three-fiber.esm-DrA3MHmL": {
+      "file": "react-three-fiber.esm-DrA3MHmL.js",
+      "isDynamicEntry": false
+    },
+    "scheduler-CWuCHEyl": {
+      "file": "scheduler-CWuCHEyl.js",
+      "isDynamicEntry": false
+    },
+    "three-stdlib-GYwYCelc": {
+      "file": "three-stdlib-GYwYCelc.js",
+      "isDynamicEntry": false
+    },
+    "three.module-DlR1PlJ8": {
+      "file": "three.module-DlR1PlJ8.js",
+      "isDynamicEntry": false
+    },
+    "vision_bundle-nGmLqeNi": {
+      "file": "vision_bundle-nGmLqeNi.js",
+      "isDynamicEntry": true
+    }
+  }
 }

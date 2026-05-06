@@ -21,6 +21,10 @@ export function CustomCursor() {
   const isHoveringRef = useRef(false);
 
   useEffect(() => {
+    // Detect touch device
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (isTouchDevice) return;
+
     // Hide default cursor site-wide
     document.body.style.cursor = 'none';
 

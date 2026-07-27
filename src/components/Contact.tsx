@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Mail, Play, CodeXml, Loader2, CheckCircle, XCircle, Zap } from 'lucide-react';
 import { CodeTypingBlock, type CodeLine } from './CodeTypingBlock';
-import emailjs from '@emailjs/browser';
+import { useAutosave } from '../hooks/useAutosave';
+import { contactSchema, type ContactFormData } from '../lib/validations/contact';
+import { Turnstile } from '@marsidev/react-turnstile';
 
 // Inline SVG icons not available in this version of lucide-react
 function GithubIcon({ className }: { className?: string }) {
@@ -89,98 +91,101 @@ const contactCodeLines: CodeLine[] = [
   { tokens: [{ text: '// Prêt pour la connexion...', className: 'text-gray-500 italic' }] },
 ];
 
-// ── Client-side validation ─────────────────────────────────────────────────
-function validateEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-interface FormData {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-}
-
-interface FormErrors {
-  name?: string;
-  email?: string;
-  subject?: string;
-  message?: string;
-}
-
 export function Contact() {
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData, clearFormData] = useAutosave<Partial<ContactFormData>>('portfolio-contact-draft', {
     name: '',
     email: '',
     subject: '',
     message: '',
+    _hp: '', // Honeypot field
   });
-  const [errors, setErrors] = useState<FormErrors>({});
+
+  const [errors, setErrors] = useState<Partial<Record<keyof ContactFormData, string>>>({});
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
+  const [startTime] = useState<number>(() => Date.now());
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    // Clear field error on change
-    if (errors[name as keyof FormErrors]) {
+    if (errors[name as keyof ContactFormData]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
   };
 
   const validate = (): boolean => {
-    const newErrors: FormErrors = {};
-    if (!formData.name.trim()) newErrors.name = 'Le nom est requis';
-    if (!formData.email.trim()) {
-      newErrors.email = 'L\'email est requis';
-    } else if (!validateEmail(formData.email)) {
-      newErrors.email = 'Veuillez entrer une adresse email valide';
+    // Inject Turnstile token and Time-to-fill for validation
+    const dataToValidate = {
+      ...formData,
+      cfTurnstileResponse: turnstileToken,
+      timeToFill: Date.now() - startTime,
+    };
+
+    const result = contactSchema.safeParse(dataToValidate);
+    
+    if (!result.success) {
+      const fieldErrors = result.error.flatten().fieldErrors;
+      const newErrors: Partial<Record<keyof ContactFormData, string>> = {};
+      
+      (Object.keys(fieldErrors) as Array<keyof ContactFormData>).forEach((key) => {
+        const issues = fieldErrors[key];
+        if (issues && issues.length > 0) {
+          newErrors[key] = issues[0];
+        }
+      });
+      
+      setErrors(newErrors);
+      return false;
     }
-    if (!formData.subject.trim()) newErrors.subject = 'Le sujet est requis';
-    if (!formData.message.trim() || formData.message.length < 10) {
-      newErrors.message = 'Le message doit comporter au moins 10 caractères';
-    }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    
+    setErrors({});
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    
+    if (!validate()) {
+      return;
+    }
 
     setStatus('loading');
+    
     try {
-      const templateParams = {
-        from_name: formData.name,
-        from_email: formData.email,
-        subject: formData.subject || 'Nouveau message depuis le portfolio',
-        message: formData.message,
-        to_name: 'Ousmane Faye',
+      const payload = {
+        ...formData,
+        cfTurnstileResponse: turnstileToken,
+        timeToFill: Date.now() - startTime,
       };
 
-      const result = await emailjs.send(
-        import.meta.env.VITE_EMAILJS_SERVICE_ID,
-        import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-        templateParams,
-        import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-      );
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
 
-      if (result.text === 'OK') {
+      const result = await response.json();
+
+      if (response.ok && result.success) {
         setStatus('success');
-        setFormData({ name: '', email: '', subject: '', message: '' });
+        clearFormData();
         setTimeout(() => setStatus('idle'), 5000);
       } else {
+        console.error('API Error:', result.error || 'Unknown error');
         setStatus('error');
+        // If turnstile failed, might want to reset it (Turnstile widget handles its own expiration but good practice)
         setTimeout(() => setStatus('idle'), 5000);
       }
     } catch (error) {
-      console.error('EmailJS Error:', error);
+      console.error('Network Error:', error);
       setStatus('error');
       setTimeout(() => setStatus('idle'), 5000);
     }
   };
 
-  // Input class builder
-  const inputClass = (field: keyof FormErrors) =>
+  const inputClass = (field: keyof ContactFormData) =>
     `w-full bg-[#111]/50 border rounded-md px-3 py-2 text-sm text-white placeholder:text-gray-600 focus:outline-none font-mono transition-all ${
       errors[field]
         ? 'border-red-500/60 focus:border-red-400 focus:ring-1 focus:ring-red-400/30'
@@ -194,7 +199,6 @@ export function Contact() {
       className="min-h-screen py-20 px-6 lg:px-12 relative flex flex-col justify-between z-10"
     >
       <div className="max-w-6xl mx-auto w-full grow flex flex-col justify-center">
-
         {/* Section header */}
         <div className="flex items-center gap-4 mb-12">
           <Mail className="w-6 h-6 text-teal-400" aria-hidden="true" />
@@ -207,7 +211,6 @@ export function Contact() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 items-stretch">
-
           {/* ── Left — Contact info ── */}
           <div className="backdrop-blur-xl bg-[#0a0a0a]/60 rounded-xl border border-teal-500/10 shadow-[0_0_30px_rgba(0,240,255,0.05)] overflow-hidden flex flex-col transition-colors duration-500 hover:border-teal-500/30">
             <div
@@ -269,15 +272,29 @@ export function Contact() {
                   <Mail className="w-4 h-4 text-teal-400" aria-hidden="true" />
                   <span>Rédiger un message</span>
                 </div>
-                <div className="font-mono text-[10px] text-teal-500/50">canal sécurisé</div>
+                <div className="font-mono text-[10px] text-teal-500/50">canal ultra-sécurisé</div>
               </div>
 
               <form
                 onSubmit={handleSubmit}
                 noValidate
-                className="space-y-4 flex flex-col grow"
+                className="space-y-4 flex flex-col grow relative"
                 aria-label="Formulaire de contact"
               >
+                {/* HONEYPOT - Hidden from UI, visible to bots */}
+                <div className="absolute opacity-0 -z-50 -left-[9999px]" aria-hidden="true">
+                  <label htmlFor="_hp">Ne pas remplir ce champ</label>
+                  <input
+                    type="text"
+                    id="_hp"
+                    name="_hp"
+                    value={formData._hp || ''}
+                    onChange={handleChange}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
                 {/* Name + Email */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -288,7 +305,7 @@ export function Contact() {
                       id="contact-name"
                       type="text"
                       name="name"
-                      value={formData.name}
+                      value={formData.name || ''}
                       onChange={handleChange}
                       placeholder="Votre Nom"
                       autoComplete="name"
@@ -312,7 +329,7 @@ export function Contact() {
                       id="contact-email"
                       type="email"
                       name="email"
-                      value={formData.email}
+                      value={formData.email || ''}
                       onChange={handleChange}
                       placeholder="votre@email.com"
                       autoComplete="email"
@@ -338,7 +355,7 @@ export function Contact() {
                     id="contact-subject"
                     type="text"
                     name="subject"
-                    value={formData.subject}
+                    value={formData.subject || ''}
                     onChange={handleChange}
                     placeholder="Opportunité de stage / Collaboration de projet"
                     aria-required="true"
@@ -355,13 +372,19 @@ export function Contact() {
 
                 {/* Message */}
                 <div className="space-y-1.5 grow flex flex-col">
-                  <label htmlFor="contact-message" className="block text-[10px] font-mono text-teal-500/70 uppercase tracking-wider">
-                    Message <span className="text-red-400" aria-label="requis">*</span>
-                  </label>
+                  <div className="flex justify-between items-end">
+                    <label htmlFor="contact-message" className="block text-[10px] font-mono text-teal-500/70 uppercase tracking-wider">
+                      Message <span className="text-red-400" aria-label="requis">*</span>
+                    </label>
+                    {/* Draft info */}
+                    <span className="text-[9px] font-mono text-teal-500/40" aria-hidden="true">
+                      (Brouillon auto-sauvegardé)
+                    </span>
+                  </div>
                   <textarea
                     id="contact-message"
                     name="message"
-                    value={formData.message}
+                    value={formData.message || ''}
                     onChange={handleChange}
                     placeholder="Parlez-moi de votre projet, du calendrier et de vos objectifs..."
                     aria-required="true"
@@ -379,24 +402,44 @@ export function Contact() {
                     </p>
                   )}
                 </div>
+                
+                {/* Cloudflare Turnstile */}
+                <div className="pt-2">
+                  <Turnstile
+                    siteKey="1x00000000000000000000AA" // Clé de test "Toujours valide". À remplacer par la vraie clé en prod.
+                    onSuccess={(token) => {
+                      setTurnstileToken(token);
+                      if (errors.cfTurnstileResponse) {
+                        setErrors(prev => ({ ...prev, cfTurnstileResponse: undefined }));
+                      }
+                    }}
+                    onError={() => setErrors(prev => ({ ...prev, cfTurnstileResponse: 'Erreur Turnstile. Rechargez la page.' }))}
+                    options={{ theme: 'dark', size: 'invisible' }}
+                  />
+                  {errors.cfTurnstileResponse && (
+                    <p role="alert" className="text-[10px] text-red-400 font-mono mt-1">
+                      {errors.cfTurnstileResponse}
+                    </p>
+                  )}
+                </div>
 
                 {/* Status messages */}
                 <div
-                  className="text-[10px] font-mono mt-2 mb-4 flex items-center justify-between"
+                  className="text-[10px] font-mono mt-2 mb-4 flex items-center justify-between min-h-[16px]"
                   aria-live="polite"
                   aria-atomic="true"
                 >
-                  <span className="text-teal-500/40">// Chiffré & limité en débit</span>
+                  <span className="text-teal-500/40">// Chiffré & protégé</span>
                   {status === 'success' && (
                     <span className="text-green-400 flex items-center gap-1 font-bold">
                       <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                      Message envoyé avec succès !
+                      Message sécurisé et transmis !
                     </span>
                   )}
                   {status === 'error' && (
                     <span className="text-red-400 flex items-center gap-1 font-bold">
                       <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                      Échec de l'envoi. Réessayez.
+                      Échec de la transmission. Réessayez.
                     </span>
                   )}
                 </div>
@@ -417,7 +460,7 @@ export function Contact() {
                   ) : (
                     <Play className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" aria-hidden="true" />
                   )}
-                  {status === 'loading' ? 'ENVOI EN COURS...' : 'ENVOYER LE MESSAGE'}
+                  {status === 'loading' ? 'TRANSMISSION...' : 'TRANSMETTRE LE MESSAGE'}
                 </button>
               </form>
             </div>

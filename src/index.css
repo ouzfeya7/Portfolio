@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESIGN TOKENS — Single source of truth for all colors, spacing, fonts
+═══════════════════════════════════════════════════════════════════════════ */
 @theme {
   --color-bg-main: #050505;
   --color-card-bg: rgba(20, 20, 20, 0.7);
@@ -9,9 +12,14 @@
   --color-gold: #ffb703;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   BASE STYLES
+═══════════════════════════════════════════════════════════════════════════ */
 @layer base {
   html {
-    scroll-behavior: smooth;
+    /* ⚠️ DO NOT add scroll-behavior: smooth here — Lenis handles it.
+       Mixing both causes erratic scroll behavior on some browsers. */
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -19,13 +27,51 @@
     color: #f8fafc;
     font-family: 'Space Grotesk', system-ui, sans-serif;
     overflow-x: hidden;
+    /* Improve font rendering */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   * {
     box-sizing: border-box;
   }
 
-  /* Scrollbar */
+  /* ── Focus-visible styles — keyboard navigation ─────────────────────── */
+  /* Remove focus outline from mouse users, show for keyboard users */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid #00f0ff;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ── Screen-reader only utility ─────────────────────────────────────── */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  .focus\:not-sr-only:focus {
+    position: fixed;
+    width: auto;
+    height: auto;
+    padding: 0.5rem 1rem;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+
+  /* ── Custom Scrollbar ───────────────────────────────────────────────── */
   ::-webkit-scrollbar {
     width: 6px;
   }
@@ -41,23 +87,34 @@
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════════════════════════════ */
 @layer utilities {
   /* Subtle grid overlay */
   .grid-bg {
     background-image:
-      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
     background-size: 60px 60px;
   }
 
   /* Orange radial glow (top-left area) */
   .glow-orange {
-    background: radial-gradient(ellipse 60% 40% at 20% 20%, rgba(249, 115, 22, 0.12) 0%, transparent 70%);
+    background: radial-gradient(
+      ellipse 60% 40% at 20% 20%,
+      rgba(249, 115, 22, 0.12) 0%,
+      transparent 70%
+    );
   }
 
   /* Blue radial glow (bottom-right area) */
   .glow-blue {
-    background: radial-gradient(ellipse 60% 40% at 80% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+    background: radial-gradient(
+      ellipse 60% 40% at 80% 80%,
+      rgba(59, 130, 246, 0.08) 0%,
+      transparent 70%
+    );
   }
 
   /* Terminal card style */
@@ -77,25 +134,31 @@
     transform: translateY(-2px);
   }
 
+  /* Animations */
   .animate-slide-in-up {
     animation: slideInUp 0.8s ease-out forwards;
     opacity: 0;
     transform: translateY(20px);
   }
-
   .animate-spin-slow {
     animation: spin 8s linear infinite;
   }
-
   .animate-spin-slow-reverse {
     animation: spin 10s linear infinite reverse;
   }
-
   .animate-scanline {
     animation: scanline 4s linear infinite;
   }
+
+  /* Skill progress bar */
+  .skill-bar-fill {
+    transition: width 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+  }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   KEYFRAMES
+═══════════════════════════════════════════════════════════════════════════ */
 @keyframes slideInUp {
   to {
     opacity: 1;
@@ -104,6 +167,92 @@
 }
 
 @keyframes scanline {
-  0%   { top: 0; }
-  100% { top: 100%; }
+  0% {
+    top: 0;
+  }
+  100% {
+    top: 100%;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ACCESSIBILITY — Respect user motion preferences
+   WCAG 2.1 Success Criterion 2.3.3 (AAA) & 2.3.1 (AA for seizures)
+═══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  /* Keep focus transitions — they're needed for accessibility */
+  :focus-visible {
+    transition: outline-offset 0.1ms !important;
+  }
+
+  /* Disable Lenis smooth scroll via class added by App.tsx */
+  html.lenis {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   HIGH CONTRAST MODE — Windows / macOS
+═══════════════════════════════════════════════════════════════════════════ */
+@media (forced-colors: active) {
+  .terminal-card {
+    border: 2px solid ButtonText;
+  }
+  .card-hover:hover {
+    border-color: Highlight;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ROBOT TOUCH ANIMATIONS — Globe skill icons
+═══════════════════════════════════════════════════════════════════════════ */
+@keyframes robot-touch-ring {
+  0%   { opacity: 0.5; transform: translate(-50%, -50%) scale(0.85); box-shadow: 0 0 10px rgba(0,240,255,0.4), inset 0 0 10px rgba(0,240,255,0.1); }
+  100% { opacity: 1.0; transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 30px rgba(0,240,255,0.8), inset 0 0 25px rgba(0,240,255,0.2); }
+}
+
+@keyframes robot-touch-badge {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.8); }
+  60%  { opacity: 1; transform: translateX(-50%) translateY(2px)  scale(1.05); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0px)  scale(1.0); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CUSTOM SCROLLBARS — Futuristic terminal vertical scrollbar
+═══════════════════════════════════════════════════════════════════════════ */
+.scrollbar-thin::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-thin::-webkit-scrollbar-track,
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(10, 15, 25, 0.95);
+  border-left: 1px solid rgba(0, 240, 255, 0.25);
+}
+.scrollbar-thin::-webkit-scrollbar-thumb,
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.75);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #00f0ff;
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.9);
+}
+.scrollbar-thin,
+.custom-scrollbar {
+  scrollbar-width: auto;
+  scrollbar-color: #00f0ff rgba(10, 15, 25, 0.95);
 }

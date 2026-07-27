@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useAnimations, Trail } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
+import { Volume2, VolumeX, Bot, X, Mic, MicOff, Play, Footprints, Zap, ChevronsUp, Hand, RotateCcw } from 'lucide-react';
+import { useRobotAudio } from '../hooks/useRobotAudio';
 
 declare global {
   interface Window {
@@ -37,7 +39,7 @@ const SCENARIOS: Record<string, Scenario> = {
   contact: { x: 3.5, y: -2.0, rotY: -0.5, anim: 'Idle', motion: 'transmit' },
 };
 
-function CinematicRobot({ scenario }: { scenario: Scenario }) {
+function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio> }) {
   const grp = useRef<THREE.Group>(null);
   const meshGroup = useRef<THREE.Group>(null);
   const hitboxRef = useRef<THREE.Mesh>(null);
@@ -68,7 +70,13 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
   const scannerRef = useRef<THREE.SpotLight>(null);
   const scannerTarget = useMemo(() => new THREE.Object3D(), []);
 
-  // Détection des os pour un contrôle fin (baisser les bras)
+  // ── Audio sync v3 : phase-based step detection (robuste) ──────────────
+  // Utilise la phase normalisée (0.0→1.0) du cycle d'animation
+  // Phase 0 = pied droit impact, Phase 1 = pied gauche impact
+  const lastPhase    = useRef(-1);
+  const lastStepMs   = useRef(0);
+
+  // Détection de TOUS les os utiles (bras + pieds pour l'audio)
   const armBones = useMemo(() => {
     let leftUpperArm: THREE.Bone | null = null;
     let rightUpperArm: THREE.Bone | null = null;
@@ -138,6 +146,13 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
       nextAction.reset().fadeIn(0.2).play();
     }
   }, [scenario, actions]);
+
+  // One-shot sounds (dash uniquement — jump/land sont déclenchés dans useFrame physique)
+  useEffect(() => {
+    if (scenario.motion === 'dash' && !audio.isMuted) {
+      audio.playSound('dash');
+    }
+  }, [scenario.motion, audio]);
 
   // Écouteurs globaux pour permettre de manipuler le robot librement
   useEffect(() => {
@@ -319,6 +334,48 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
     const g = grp.current; 
     const m = meshGroup.current;
 
+    // ═══ SYNC AUDIO v3 : Phase-based step detection (AAA quality) ════════════
+    // Méthode : on normalise le temps d'animation en phase (0.0→1.0),
+    // puis on divise en 2 zones (pied droit=0, pied gauche=1).
+    // Quand la phase change ET que le poids effectif de l'animation > 0.5
+    // (= ignore les fades entrants/sortants), on déclenche un pas.
+    // Guards :
+    //  - effectiveWeight > 0.5 → ignore les transitions fadeIn/fadeOut
+    //  - cooldown 120ms → impossible de double-trigger
+    //  - alternance L/R automatique
+    //  - vélocité adaptative basée sur le timeScale réel
+    const isWalkAnim = curAnim.current === 'Walk';
+    const isRunAnim  = curAnim.current === 'Run';
+
+    if ((isWalkAnim || isRunAnim) && !audio.isMuted) {
+      const action = actions[curAnim.current];
+
+      if (action && action.isRunning() && action.getEffectiveWeight() > 0.5) {
+        const clipDuration = action.getClip().duration;
+        // Phase normalisée 0.0→1.0 dans le cycle courant
+        const normalizedTime = (action.time % clipDuration) / clipDuration;
+        // Divise en 2 zones : phase 0 (0.0→0.5) et phase 1 (0.5→1.0)
+        const currentPhase = normalizedTime < 0.5 ? 0 : 1;
+
+        if (currentPhase !== lastPhase.current) {
+          const nowMs = performance.now();
+          // Cooldown anti-double-trigger (120ms minimum entre deux pas)
+          if (nowMs - lastStepMs.current > 120) {
+            lastPhase.current = currentPhase;
+            lastStepMs.current = nowMs;
+
+            const stepType = isRunAnim ? 'run' : 'walk';
+            const foot = currentPhase === 0 ? 'right' : 'left';
+            // Vélocité = timeScale normalisé (1.0 = normal, >1 = rapide)
+            const velocity = Math.min(1, action.getEffectiveTimeScale() * (isRunAnim ? 0.8 : 0.65));
+
+            audio.triggerStep(stepType, foot, velocity);
+          }
+        }
+      }
+    }
+    // ═══ FIN SYNC AUDIO v3 ══════════════════════════════════════════════════
+
     // --- INTERACTIVITÉ INTUITIVE (Regarde la souris) ---
     const mouseX = (state.pointer.x * state.viewport.width) / 2;
     const mouseY = (state.pointer.y * state.viewport.height) / 2;
@@ -370,6 +427,7 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
       jumpActive.current   = true;
       jumpBaseY.current    = tgtY.current; // Sol = position Y de la section
       jumpVelocityY.current = 9;           // Vitesse initiale en unités/s
+      audio.playSound('jump');
     }
     prevMotion.current = scenario.motion;
 
@@ -390,6 +448,7 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
         jumpVelocityY.current  = 0;
         // Effet squish à l'atterrissage
         m.scale.set(1.15, 0.78, 1.15);
+        audio.playSound('land');
       }
     }
 
@@ -431,24 +490,29 @@ function CinematicRobot({ scenario }: { scenario: Scenario }) {
     if (curAnim.current === 'Idle') {
       const boneSpeed = 0.06; // Vitesse de transition douce (évite le T-pose soudain)
       if (armBones.leftUpperArm) {
-          armBones.leftUpperArm.rotation.z = lerp(armBones.leftUpperArm.rotation.z, shoulderRotation + breathing, boneSpeed);
-          armBones.leftUpperArm.rotation.x = lerp(armBones.leftUpperArm.rotation.x, 0.15, boneSpeed);
+          const bone = armBones.leftUpperArm as THREE.Bone;
+          bone.rotation.z = lerp(bone.rotation.z, shoulderRotation + breathing, boneSpeed);
+          bone.rotation.x = lerp(bone.rotation.x, 0.15, boneSpeed);
       }
       if (armBones.rightUpperArm) {
-          armBones.rightUpperArm.rotation.z = lerp(armBones.rightUpperArm.rotation.z, -shoulderRotation - breathing, boneSpeed);
-          armBones.rightUpperArm.rotation.x = lerp(armBones.rightUpperArm.rotation.x, 0.15, boneSpeed);
+          const bone = armBones.rightUpperArm as THREE.Bone;
+          bone.rotation.z = lerp(bone.rotation.z, -shoulderRotation - breathing, boneSpeed);
+          bone.rotation.x = lerp(bone.rotation.x, 0.15, boneSpeed);
       }
       if (armBones.leftForeArm) {
-          armBones.leftForeArm.rotation.z = lerp(armBones.leftForeArm.rotation.z, 0.1, boneSpeed);
-          armBones.leftForeArm.rotation.x = lerp(armBones.leftForeArm.rotation.x, 0.1, boneSpeed);
+          const bone = armBones.leftForeArm as THREE.Bone;
+          bone.rotation.z = lerp(bone.rotation.z, 0.1, boneSpeed);
+          bone.rotation.x = lerp(bone.rotation.x, 0.1, boneSpeed);
       }
       if (armBones.rightForeArm) {
-          armBones.rightForeArm.rotation.z = lerp(armBones.rightForeArm.rotation.z, -0.1, boneSpeed);
-          armBones.rightForeArm.rotation.x = lerp(armBones.rightForeArm.rotation.x, 0.1, boneSpeed);
+          const bone = armBones.rightForeArm as THREE.Bone;
+          bone.rotation.z = lerp(bone.rotation.z, -0.1, boneSpeed);
+          bone.rotation.x = lerp(bone.rotation.x, 0.1, boneSpeed);
       }
       if (armBones.headBone && !dragRef.current.active) {
-        armBones.headBone.rotation.y = lerp(armBones.headBone.rotation.y, Math.sin(t * 0.8) * 0.15, 0.05);
-        armBones.headBone.rotation.x = lerp(armBones.headBone.rotation.x, Math.cos(t * 1.2) * 0.08, 0.05);
+        const bone = armBones.headBone as THREE.Bone;
+        bone.rotation.y = lerp(bone.rotation.y, Math.sin(t * 0.8) * 0.15, 0.05);
+        bone.rotation.x = lerp(bone.rotation.x, Math.cos(t * 1.2) * 0.08, 0.05);
       }
     }
     
@@ -788,6 +852,8 @@ export function SpatialAnomaly() {
   const section = useActiveSection();
   const { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback } = useVoiceCommands();
   const { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand } = useTextCommand();
+  const audio = useRobotAudio();
+  const [isCtrlOpen, setIsCtrlOpen] = useState(false);
   
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
 
@@ -814,58 +880,138 @@ export function SpatialAnomaly() {
       className="fixed inset-0 pointer-events-none"
       style={{ zIndex: 25 }}
     >
-      {/* === PANNEAU DE CONTRÔLE HUD === */}
-      <div
-        className="absolute bottom-6 left-4 pointer-events-auto z-50"
-        style={{ width: '230px' }}
-      >
-        {/* Carte principale */}
-        <div
+      {/* === PANNEAU DE CONTRÔLE HUD / BOUTON STYLISÉ === */}
+      {!isCtrlOpen ? (
+        <button
+          onClick={() => setIsCtrlOpen(true)}
+          aria-label="Ouvrir le panneau de contrôle du robot"
+          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-3 px-4 py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
           style={{
-            background: 'linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(5,15,25,0.92) 100%)',
-            border: '1px solid rgba(0,240,255,0.2)',
-            borderRadius: '12px',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(0,240,255,0.08)',
-            backdropFilter: 'blur(20px)',
-            overflow: 'hidden',
+            background: 'linear-gradient(135deg, rgba(5,15,25,0.9) 0%, rgba(0,40,60,0.85) 100%)',
+            border: '1px solid rgba(0,240,255,0.4)',
+            boxShadow: '0 0 20px rgba(0,240,255,0.25), inset 0 1px 0 rgba(0,240,255,0.2)',
+            backdropFilter: 'blur(16px)',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = 'rgba(0,240,255,0.9)';
+            e.currentTarget.style.boxShadow = '0 0 30px rgba(0,240,255,0.6), inset 0 1px 0 rgba(0,240,255,0.4)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = 'rgba(0,240,255,0.4)';
+            e.currentTarget.style.boxShadow = '0 0 20px rgba(0,240,255,0.25), inset 0 1px 0 rgba(0,240,255,0.2)';
           }}
         >
-          {/* Header du panneau */}
-          <div style={{
-            padding: '10px 14px 8px',
-            borderBottom: '1px solid rgba(0,240,255,0.1)',
-            background: 'rgba(0,240,255,0.04)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {/* Icône robot ASCII */}
-              <div style={{
-                width: '22px', height: '22px', borderRadius: '5px',
-                background: 'rgba(0,240,255,0.12)',
-                border: '1px solid rgba(0,240,255,0.3)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '11px',
-              }}>🤖</div>
-              <span style={{
-                fontFamily: 'monospace', fontSize: '9px', fontWeight: '700',
-                letterSpacing: '2px', color: '#00f0ff', textTransform: 'uppercase',
-              }}>ROBOT CTRL</span>
-            </div>
-            {/* Indicateur de statut */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <div style={{
-                width: '6px', height: '6px', borderRadius: '50%',
-                background: isListening ? '#00ff88' : '#555',
-                boxShadow: isListening ? '0 0 6px #00ff88' : 'none',
-                animation: isListening ? 'pulse 1.5s infinite' : 'none',
-              }} />
-              <span style={{ fontFamily: 'monospace', fontSize: '8px', color: isListening ? '#00ff88' : '#555', letterSpacing: '1px' }}>
-                {isListening ? 'LIVE' : 'IDLE'}
-              </span>
-            </div>
+          {/* Icône Robot avec halo animé */}
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
+            <Bot className="w-4 h-4" />
+            {isListening && (
+              <>
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88] animate-ping" />
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88]" />
+              </>
+            )}
           </div>
+
+          <div className="flex flex-col text-left font-mono">
+            <span className="text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
+              CTRL ROBOT
+            </span>
+            <span className="text-[8px] text-gray-400 tracking-wider">
+              {isListening ? 'MICRO ACTIF · EN ÉCOUTE' : 'CLIQUEZ POUR CONTRÔLER'}
+            </span>
+          </div>
+
+          {/* Indicateur de statut en ligne */}
+          <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-white/10">
+            <div
+              className="w-2 h-2 rounded-full"
+              style={{
+                background: isListening ? '#00ff88' : '#00f0ff',
+                boxShadow: isListening ? '0 0 8px #00ff88' : '0 0 6px #00f0ff',
+                animation: isListening ? 'pulse 1.5s infinite' : 'none',
+              }}
+            />
+          </div>
+        </button>
+      ) : (
+        <div
+          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all"
+          style={{ width: 'min(240px, 48vw)' }}
+        >
+          {/* Carte principale */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(5,15,25,0.92) 100%)',
+              border: '1px solid rgba(0,240,255,0.2)',
+              borderRadius: '12px',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(0,240,255,0.08)',
+              backdropFilter: 'blur(20px)',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Header du panneau */}
+            <div style={{
+              padding: '10px 14px 8px',
+              borderBottom: '1px solid rgba(0,240,255,0.1)',
+              background: 'rgba(0,240,255,0.04)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {/* Icône robot ASCII */}
+                <div style={{
+                  width: '22px', height: '22px', borderRadius: '5px',
+                  background: 'rgba(0,240,255,0.12)',
+                  border: '1px solid rgba(0,240,255,0.3)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: '#00f0ff',
+                }}>
+                  <Bot className="w-3.5 h-3.5" />
+                </div>
+                <span style={{
+                  fontFamily: 'monospace', fontSize: '9px', fontWeight: '700',
+                  letterSpacing: '2px', color: '#00f0ff', textTransform: 'uppercase',
+                }}>ROBOT CTRL</span>
+              </div>
+              {/* Indicateur de statut + Bouton Fermer */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <div style={{
+                    width: '6px', height: '6px', borderRadius: '50%',
+                    background: isListening ? '#00ff88' : '#555',
+                    boxShadow: isListening ? '0 0 6px #00ff88' : 'none',
+                    animation: isListening ? 'pulse 1.5s infinite' : 'none',
+                  }} />
+                  <span style={{ fontFamily: 'monospace', fontSize: '8px', color: isListening ? '#00ff88' : '#555', letterSpacing: '1px' }}>
+                    {isListening ? 'LIVE' : 'IDLE'}
+                  </span>
+                </div>
+
+                {/* Bouton Fermer (Réduire) */}
+                <button
+                  onClick={() => setIsCtrlOpen(false)}
+                  aria-label="Réduire le panneau de contrôle du robot"
+                  style={{
+                    background: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '4px',
+                    width: '20px',
+                    height: '20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'rgba(255,255,255,0.6)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,50,50,0.2)'; e.currentTarget.style.borderColor = 'rgba(255,50,50,0.5)'; e.currentTarget.style.color = '#fff'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
 
           <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
@@ -903,10 +1049,9 @@ export function SpatialAnomaly() {
                   background: isListening ? 'rgba(0,240,255,0.2)' : 'rgba(255,255,255,0.05)',
                   border: isListening ? '1px solid rgba(0,240,255,0.5)' : '1px solid rgba(255,255,255,0.1)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: '13px',
                   boxShadow: isListening ? '0 0 10px rgba(0,240,255,0.3)' : 'none',
                 }}>
-                  {isListening ? '🎙️' : '🔇'}
+                  {isListening ? <Mic className="w-4 h-4 text-teal-400 animate-pulse" /> : <MicOff className="w-4 h-4 text-gray-400" />}
                 </div>
                 <div style={{ textAlign: 'left' }}>
                   <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '1.5px', marginBottom: '1px' }}>
@@ -993,25 +1138,25 @@ export function SpatialAnomaly() {
                     background: 'linear-gradient(135deg, #00f0ff, #0080ff)',
                     border: 'none', cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '11px', fontWeight: 700, color: '#000',
+                    color: '#000',
                     boxShadow: '0 2px 10px rgba(0,240,255,0.4)',
                     transition: 'transform 0.15s, box-shadow 0.15s',
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.1)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,240,255,0.6)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(0,240,255,0.4)'; }}
                 >
-                  ▶
+                  <Play className="w-3.5 h-3.5 fill-current" />
                 </button>
               </div>
 
               {/* Raccourcis */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '8px' }}>
                 {[
-                  { cmd: 'marche', icon: '🚶' },
-                  { cmd: 'cours',  icon: '🏃' },
-                  { cmd: 'saute',  icon: '🦘' },
-                  { cmd: 'stop',   icon: '✋' },
-                  { cmd: 'normal', icon: '◈'  },
+                  { cmd: 'marche', icon: <Footprints className="w-3 h-3 text-teal-400" /> },
+                  { cmd: 'cours',  icon: <Zap className="w-3 h-3 text-yellow-400" /> },
+                  { cmd: 'saute',  icon: <ChevronsUp className="w-3 h-3 text-blue-400" /> },
+                  { cmd: 'stop',   icon: <Hand className="w-3 h-3 text-red-400" /> },
+                  { cmd: 'normal', icon: <RotateCcw className="w-3 h-3 text-purple-400" /> },
                 ].map(({ cmd, icon }) => (
                   <button
                     key={cmd}
@@ -1028,12 +1173,12 @@ export function SpatialAnomaly() {
                       letterSpacing: '0.5px',
                       cursor: 'pointer',
                       transition: 'all 0.2s',
-                      display: 'flex', alignItems: 'center', gap: '3px',
+                      display: 'flex', alignItems: 'center', gap: '4px',
                     }}
                     onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(0,240,255,0.18)'; e.currentTarget.style.borderColor = 'rgba(0,240,255,0.6)'; e.currentTarget.style.color = '#00f0ff'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(0,240,255,0.07)'; e.currentTarget.style.borderColor = 'rgba(0,240,255,0.2)'; e.currentTarget.style.color = 'rgba(0,240,255,0.8)'; }}
                   >
-                    <span>{icon}</span>{cmd}
+                    {icon}<span>{cmd}</span>
                   </button>
                 ))}
               </div>
@@ -1056,10 +1201,29 @@ export function SpatialAnomaly() {
           {/* Barre de bas */}
           <div style={{ padding: '6px 14px', borderTop: '1px solid rgba(0,240,255,0.06)', background: 'rgba(0,0,0,0.3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(255,255,255,0.15)', letterSpacing: '1px' }}>ROBOT v2.0</span>
+            <button
+              onClick={audio.setIsMuted}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: audio.isMuted ? 'rgba(255,255,255,0.4)' : '#00f0ff',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '0',
+                transition: 'color 0.2s',
+              }}
+              title={audio.isMuted ? "Unmute SFX" : "Mute SFX"}
+            >
+              {audio.isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+              <span style={{ fontFamily: 'monospace', fontSize: '7px', letterSpacing: '1px' }}>SFX</span>
+            </button>
             <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(0,240,255,0.3)', letterSpacing: '1px' }}>FR-FR</span>
           </div>
         </div>
       </div>
+      )}
 
 
 
@@ -1076,7 +1240,7 @@ export function SpatialAnomaly() {
       >
         <ambientLight intensity={0.8} />
         <Suspense fallback={null}>
-          <CinematicRobot scenario={scenario} />
+          <CinematicRobot scenario={scenario} audio={audio} />
         </Suspense>
       </Canvas>
     </div>

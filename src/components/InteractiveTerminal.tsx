@@ -8,10 +8,10 @@ interface InteractiveTerminalProps {
 
 export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProps) {
   const [history, setHistory] = useState<{ type: 'input' | 'output' | 'error' | 'success' | 'warning'; text: string }[]>([
-    { type: 'output', text: 'OUSMANE FAYE OS [Version 2.5.0]' },
-    { type: 'output', text: '(c) 2026 Ousmane Faye. All rights reserved.' },
+    { type: 'output', text: 'OS OUSMANE FAYE [Version 2.5.0]' },
+    { type: 'output', text: '(c) 2026 Ousmane Faye. Tous droits réservés.' },
     { type: 'output', text: '' },
-    { type: 'warning', text: 'SYSTEM IS ONLINE. Type "help" to see available commands.' },
+    { type: 'warning', text: 'SYSTÈME EN LIGNE. Tapez "help" ou "aide" pour voir les commandes disponibles.' },
   ]);
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -43,52 +43,52 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
     setTimeout(() => {
       let responses: { type: 'output' | 'error' | 'success' | 'warning', text: string }[] = [];
       
-      if (c === 'help') {
+      if (c === 'help' || c === 'aide') {
         responses = [
-          { type: 'output', text: 'Available commands:' },
-          { type: 'success', text: '  about      - Display user profile' },
-          { type: 'success', text: '  skills     - List loaded modules' },
-          { type: 'success', text: '  projects   - Show deployed applications' },
-          { type: 'success', text: '  contact    - Initialize transmission relay' },
-          { type: 'warning', text: '  clear      - Clear terminal output' },
-          { type: 'error', text: '  exit       - Terminate session' },
+          { type: 'output', text: 'Commandes disponibles :' },
+          { type: 'success', text: '  about      - Afficher le profil utilisateur' },
+          { type: 'success', text: '  skills     - Lister les modules de compétences' },
+          { type: 'success', text: '  projects   - Afficher les projets et applications' },
+          { type: 'success', text: '  contact    - Initialiser le relais de transmission' },
+          { type: 'warning', text: '  clear      - Effacer la sortie du terminal' },
+          { type: 'error', text: '  exit       - Quitter la session' },
         ];
-      } else if (c === 'about') {
-        responses = [{ type: 'output', text: 'Ousmane Faye: Élève Ingénieur Informatique à l\'ESP Dakar. Spécialisé en Full Stack (React, Spring Boot) et Innovation Logicielle.' }];
-      } else if (c === 'skills') {
+      } else if (c === 'about' || c === 'apropos' || c === 'à propos') {
+        responses = [{ type: 'output', text: 'Ousmane Faye : Élève Ingénieur Informatique à l\'ESP Dakar. Spécialisé en Full Stack (React, Spring Boot) et Innovation Logicielle.' }];
+      } else if (c === 'skills' || c === 'compétences' || c === 'competences') {
         responses = [
-          { type: 'output', text: 'Loading modules...' },
+          { type: 'output', text: 'Chargement des modules...' },
           { type: 'success', text: '[OK] React, TypeScript, Tailwind CSS' },
           { type: 'success', text: '[OK] Java, Spring Boot, PHP, SQL' },
           { type: 'success', text: '[OK] Docker, CI/CD, Git/GitHub' }
         ];
-      } else if (c === 'projects') {
-        responses = [{ type: 'output', text: 'Loaded 6 active repositories (including 3 private). Key systems: Portfolio, TranspoBot, EDConnekt. Scroll down to view the constellations.' }];
+      } else if (c === 'projects' || c === 'projets') {
+        responses = [{ type: 'output', text: '6 dépôts actifs chargés (dont 3 privés). Systèmes clés : Portfolio, TranspoBot, EDConnekt. Faites défiler pour explorer l\'univers.' }];
       } else if (c === 'contact') {
         responses = [
-          { type: 'output', text: 'Establishing secure connection...' },
-          { type: 'success', text: 'Email: of.faye7@gmail.com' },
-          { type: 'success', text: 'LinkedIn: ousmane-faye-3b41192a9' },
-          { type: 'success', text: 'GitHub: @ouzfeya7' }
+          { type: 'output', text: 'Établissement de la connexion sécurisée...' },
+          { type: 'success', text: 'Email : fayette0103@gmail.com' },
+          { type: 'success', text: 'LinkedIn : ousmane-faye-3b41192a9' },
+          { type: 'success', text: 'GitHub : @ouzfeya7' }
         ];
-      } else if (c === 'clear') {
+      } else if (c === 'clear' || c === 'effacer') {
         setHistory([]);
         setIsProcessing(false);
         return;
-      } else if (c === 'exit') {
+      } else if (c === 'exit' || c === 'quitter') {
         onClose();
         setIsProcessing(false);
         return;
-      } else if (c === 'whoami') {
-        responses = [{ type: 'warning', text: 'Guest User - ACCESS LEVEL 1' }];
+      } else if (c === 'whoami' || c === 'qui suis-je') {
+        responses = [{ type: 'warning', text: 'Utilisateur Invité - NIVEAU D\'ACCÈS 1' }];
       } else if (c === 'sudo') {
-        responses = [{ type: 'error', text: 'Permission denied: This incident will be reported.' }];
-      } else if (c === 'sudo make me a sandwich') {
-        responses = [{ type: 'success', text: '🥪 Here you go.' }];
+        responses = [{ type: 'error', text: 'Permission refusée : Cet incident sera signalé.' }];
+      } else if (c === 'sudo make me a sandwich' || c === 'sudo fais moi un sandwich') {
+        responses = [{ type: 'success', text: '🥪 Voici votre sandwich.' }];
       } else if (c === '') {
         responses = [];
       } else {
-        responses = [{ type: 'error', text: `Command not found: ${c}. Type "help" for a list of commands.` }];
+        responses = [{ type: 'error', text: `Commande introuvable : ${c}. Tapez "help" ou "aide" pour obtenir la liste des commandes.` }];
       }
 
       if (responses.length > 0) {
@@ -121,7 +121,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 lg:p-12 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="w-full max-w-3xl bg-bg-main border border-teal-500/30 rounded-lg shadow-2xl overflow-hidden flex flex-col h-[500px]" style={{ boxShadow: '0 0 50px rgba(0, 240, 255, 0.1)' }}>
+      <div className="w-full max-w-3xl bg-bg-main border border-teal-500/30 rounded-lg shadow-2xl overflow-hidden flex flex-col h-125" style={{ boxShadow: '0 0 50px rgba(0, 240, 255, 0.1)' }}>
         {/* Header */}
         <div className="bg-[#111] px-4 py-2 flex items-center justify-between border-b border-teal-500/20">
           <div className="flex items-center gap-2">
@@ -142,7 +142,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
             </div>
           ))}
           {isProcessing && (
-            <div className="mb-1 text-gray-500 animate-pulse">Processing...</div>
+            <div className="mb-1 text-gray-500 animate-pulse">Traitement en cours...</div>
           )}
           <form onSubmit={handleSubmit} className="flex items-center mt-2">
             <span className="text-teal-400 mr-2">➜</span>
@@ -161,10 +161,10 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
         {/* Footer */}
         <div className="bg-[#111] px-4 py-1.5 border-t border-teal-500/20 flex justify-between items-center">
           <div className="text-[10px] text-gray-500 font-mono">
-            STATUS: ONLINE | LOCALHOST:3000
+            STATUT : EN LIGNE | LOCALHOST:3000
           </div>
           <div className="text-[10px] text-teal-500/80 font-mono animate-pulse">
-            SYSTEM_ACTIVE
+            SYSTÈME_ACTIF
           </div>
         </div>
       </div>

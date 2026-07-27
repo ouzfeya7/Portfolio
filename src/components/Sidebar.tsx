@@ -53,7 +53,7 @@ export function Sidebar() {
           <a href="https://linkedin.com/in/ousmane-faye-3b41192a9" target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg hover:bg-dark-50 text-muted-foreground hover:text-orange-400 transition-colors">
             <Link2 className="w-5 h-5" />
           </a>
-          <a href="mailto:of.faye7@gmail.com" className="p-2 rounded-lg hover:bg-dark-50 text-muted-foreground hover:text-orange-400 transition-colors">
+          <a href="mailto:fayette0103@gmail.com" className="p-2 rounded-lg hover:bg-dark-50 text-muted-foreground hover:text-orange-400 transition-colors">
             <Mail className="w-5 h-5" />
           </a>
         </div>

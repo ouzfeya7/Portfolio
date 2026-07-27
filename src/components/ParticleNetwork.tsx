@@ -14,13 +14,25 @@ interface Particle {
   radius: number;
   shape: 'circle' | 'square';
   opacity: number;
-  z: number; // For faux 3D depth
+  z: number;
 }
 
-const PARTICLE_COUNT = 150;
 const MAX_LINK_DIST = 140;
 const FLEE_RADIUS = 120;
 const FLEE_FORCE = 6;
+
+// ── Adaptive particle count based on hardware capabilities ────────────────
+// Prevents GPU overload on low-end devices (mobile, older laptops)
+function getParticleCount(): number {
+  const concurrency = navigator.hardwareConcurrency ?? 4;
+  const memory = (navigator as any).deviceMemory ?? 4;
+  const isMobile = window.innerWidth < 768;
+
+  if (isMobile) return 40;            // Mobile: minimal
+  if (concurrency <= 4 || memory <= 2) return 60;  // Low-end desktop
+  if (concurrency <= 8 || memory <= 4) return 100; // Mid-range
+  return 150;                          // High-end
+}
 
 export function ParticleNetwork() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -28,19 +40,21 @@ export function ParticleNetwork() {
   const particlesRef = useRef<Particle[]>([]);
   const rafRef = useRef<number>(0);
 
-
   useEffect(() => {
+    // Respect prefers-reduced-motion — skip animation entirely
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext('2d')!;
-
-    // ScrollTrigger warp speed animation has been removed as per user request
+    const PARTICLE_COUNT = getParticleCount();
 
     const resize = () => {
-      canvas.width  = window.innerWidth;
+      canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
     };
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
 
     // Init particles
     const makeParticle = (): Particle => {
@@ -49,7 +63,8 @@ export function ParticleNetwork() {
       return {
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
-        vx, vy,
+        vx,
+        vy,
         baseVx: vx,
         baseVy: vy,
         radius: Math.random() * 3 + 1.5,
@@ -69,7 +84,7 @@ export function ParticleNetwork() {
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
-    window.addEventListener('mouseleave', onMouseLeave);
+    window.addEventListener('mouseleave', onMouseLeave, { passive: true });
 
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -79,7 +94,6 @@ export function ParticleNetwork() {
       const my = mouseRef.current.y - window.scrollY;
 
       for (const p of particles) {
-        // Normal physics
         const dx = p.x - mx;
         const dy = p.y - my;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -102,14 +116,13 @@ export function ParticleNetwork() {
         p.x += p.vx;
         p.y += p.vy;
 
-        // Wrap edges
         if (p.x < -20) p.x = canvas.width + 20;
         if (p.x > canvas.width + 20) p.x = -20;
         if (p.y < -20) p.y = canvas.height + 20;
         if (p.y > canvas.height + 20) p.y = -20;
       }
 
-      // Draw connections
+      // Draw connections between particles
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const a = particles[i];
@@ -180,7 +193,7 @@ export function ParticleNetwork() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseleave', onMouseLeave);
-      ScrollTrigger.getAll().forEach(t => t.kill());
+      ScrollTrigger.getAll().forEach((t) => t.kill());
     };
   }, []);
 
@@ -189,6 +202,7 @@ export function ParticleNetwork() {
       ref={canvasRef}
       className="fixed inset-0 pointer-events-none z-1"
       style={{ opacity: 0.8 }}
+      aria-hidden="true" // Purely decorative — screen readers should ignore
     />
   );
 }

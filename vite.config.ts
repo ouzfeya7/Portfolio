@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
       {
         name: 'api-vercel-mock',
         configureServer(server) {
-          server.middlewares.use('/api/github', async (req, res) => {
+          server.middlewares.use('/api/github', async (_req, res) => {
             res.setHeader('Content-Type', 'application/json');
             const token = env.GITHUB_TOKEN;
             if (!token) {

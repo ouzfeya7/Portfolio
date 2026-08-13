@@ -97,8 +97,11 @@ export function Contact() {
     email: '',
     subject: '',
     message: '',
-    _hp: '', // Honeypot field
+    // Note: _hp (honeypot) is intentionally NOT saved/restored from localStorage
   });
+
+  // Always reset honeypot to '' regardless of what localStorage may contain
+  const safeFormData = { ...formData, _hp: '' };
 
   const [errors, setErrors] = useState<Partial<Record<keyof ContactFormData, string>>>({});
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -116,7 +119,7 @@ export function Contact() {
   const validate = (): boolean => {
     // Inject Turnstile token and Time-to-fill for validation
     const dataToValidate = {
-      ...formData,
+      ...safeFormData,
       cfTurnstileResponse: turnstileToken,
       timeToFill: Date.now() - startTime,
     };
@@ -153,7 +156,7 @@ export function Contact() {
     
     try {
       const payload = {
-        ...formData,
+        ...safeFormData,
         cfTurnstileResponse: turnstileToken,
         timeToFill: Date.now() - startTime,
       };
@@ -228,7 +231,7 @@ export function Contact() {
               </div>
               <div className="w-12" />
             </div>
-            <div className="p-6 overflow-x-auto grow">
+            <div data-lenis-prevent="true" className="p-6 overflow-x-auto overscroll-contain touch-pan-x grow">
               <CodeTypingBlock lines={contactCodeLines} typingSpeed={80} initialDelay={400} />
             </div>
 
@@ -282,16 +285,16 @@ export function Contact() {
                 aria-label="Formulaire de contact"
               >
                 {/* HONEYPOT - Hidden from UI, visible to bots */}
-                <div className="absolute opacity-0 -z-50 -left-[9999px]" aria-hidden="true">
+                <div className="absolute opacity-0 -z-50 -left-2499.75" aria-hidden="true">
                   <label htmlFor="_hp">Ne pas remplir ce champ</label>
                   <input
                     type="text"
                     id="_hp"
                     name="_hp"
-                    value={formData._hp || ''}
-                    onChange={handleChange}
+                    defaultValue=""
                     tabIndex={-1}
                     autoComplete="off"
+                    readOnly
                   />
                 </div>
 
@@ -425,23 +428,33 @@ export function Contact() {
 
                 {/* Status messages */}
                 <div
-                  className="text-[10px] font-mono mt-2 mb-4 flex items-center justify-between min-h-[16px]"
+                  className="text-[10px] font-mono mt-2 mb-4 flex flex-col gap-1 min-h-4"
                   aria-live="polite"
                   aria-atomic="true"
                 >
-                  <span className="text-teal-500/40">// Chiffré & protégé</span>
-                  {status === 'success' && (
-                    <span className="text-green-400 flex items-center gap-1 font-bold">
-                      <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                      Message sécurisé et transmis !
-                    </span>
-                  )}
-                  {status === 'error' && (
-                    <span className="text-red-400 flex items-center gap-1 font-bold">
-                      <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                      Échec de la transmission. Réessayez.
-                    </span>
-                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-teal-500/40">// Chiffré & protégé</span>
+                    
+                    {errors.timeToFill && (
+                      <span className="text-red-400 flex items-center gap-1 font-bold">
+                        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        {errors.timeToFill}
+                      </span>
+                    )}
+
+                    {status === 'success' && (
+                      <span className="text-green-400 flex items-center gap-1 font-bold">
+                        <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        Message sécurisé et transmis !
+                      </span>
+                    )}
+                    {status === 'error' && (
+                      <span className="text-red-400 flex items-center gap-1 font-bold">
+                        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        Échec de la transmission. Réessayez.
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Submit */}

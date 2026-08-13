@@ -21,10 +21,16 @@ export function useAutosave<T>(key: string, initialValue: T) {
   });
 
   // Mettre à jour localStorage à chaque changement
+  // Note: les champs commençant par _ (ex: _hp honeypot) sont exclus intentionnellement
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        window.localStorage.setItem(key, JSON.stringify(value));
+        const toSave = typeof value === 'object' && value !== null
+          ? Object.fromEntries(
+              Object.entries(value as Record<string, unknown>).filter(([k]) => !k.startsWith('_'))
+            )
+          : value;
+        window.localStorage.setItem(key, JSON.stringify(toSave));
       } catch (error) {
         console.warn(`Error setting localStorage key "${key}":`, error);
       }

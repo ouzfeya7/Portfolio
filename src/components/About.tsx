@@ -97,6 +97,12 @@ export function About() {
                   </dt>
                   <dd className="text-white text-xs">ESP Dakar · DIC1</dd>
                 </div>
+                <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
+                  <dt className="text-gray-500 text-xs tracking-wider uppercase flex items-center gap-1">
+                    <Terminal className="w-3 h-3" aria-hidden="true" /> Entreprise
+                  </dt>
+                  <dd className="text-xs font-bold text-orange-400">Orange</dd>
+                </div>
                 <div className="flex justify-between items-center py-2">
                   <dt className="text-gray-500 text-xs tracking-wider uppercase">Statut</dt>
                   <dd>
@@ -148,7 +154,7 @@ export function About() {
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
                   Étudiant en Génie Logiciel à l'{' '}
-                  <strong className="text-white">École Supérieure Polytechnique de Dakar</strong>.
+                  <strong className="text-white">École Supérieure Polytechnique de Dakar</strong> et collaborateur chez <strong className="text-orange-400">Orange</strong>.
                   J'associe de solides bases en programmation et en architecture logicielle à une
                   passion pour les systèmes complexes et les technologies innovantes.
                 </p>

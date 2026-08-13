@@ -17,6 +17,8 @@ const now = Date.now();
 const defaultRepositories: Repository[] = [
   // ── Projets récents / actifs ──
   { name: 'Portfolio', language: 'TypeScript', color: '#3178c6', updated: 'Mis à jour il y a 5h', url: 'https://github.com/ouzfeya7/Portfolio', private: false, timestamp: now - 5 * 3600 * 1000 },
+  { name: 'agent-skills', language: 'Python', color: '#3572A5', updated: 'Mis à jour récemment', url: 'https://github.com/ouzfeya7/agent-skills', private: false, timestamp: now - 10 * 3600 * 1000 },
+  { name: 'ouzfeya7', language: 'Markdown', color: '#083fa1', updated: 'Mis à jour récemment', url: 'https://github.com/ouzfeya7/ouzfeya7', private: false, timestamp: now - 12 * 3600 * 1000 },
   { name: 'PasswordCracker', language: 'Java', color: '#b07219', updated: 'Mis à jour la semaine dernière', url: 'https://github.com/ouzfeya7/PasswordCracker', private: false, timestamp: now - 2 * 24 * 3600 * 1000 },
   { name: 'edconnekt', language: 'TypeScript', color: '#3178c6', updated: 'Mis à jour il y a 2 sem.', url: 'https://github.com/ouzfeya7/edconnekt', private: true, timestamp: now - 14 * 24 * 3600 * 1000 },
   { name: 'Xeetali-os', language: 'TypeScript', color: '#3178c6', updated: 'Mis à jour il y a 3 sem.', url: 'https://github.com/ouzfeya7/Xeetali-os', private: true, timestamp: now - 21 * 24 * 3600 * 1000 },
@@ -52,43 +54,43 @@ const pinnedProjects = [
     forks: 0,
     tags: ['TypeScript', 'Text-to-SQL', 'AI / LLM', 'NLP', 'React', 'Tailwind CSS', 'PostgreSQL'],
     github: 'https://github.com/ouzfeya7/TranspoBot',
-    demo: null,
+    demo: 'https://transpobot-ouzfeya.onrender.com',
     image: 'https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?auto=format&fit=crop&q=80&w=1000',
     category: 'AI / FullStack',
   },
   {
-    id: 'edconnekt',
-    name: 'EDConnekt',
+    id: 'xeetali',
+    name: 'Xéétali Health',
     description:
-      'Plateforme EdTech de suivi des progrès des étudiants en temps réel. Centralise l’évaluation des compétences, les badges et la communication.',
+      'Plateforme Node Central CNTS — Solution PWA de gestion moderne et de suivi pour la santé et les banques de sang.',
     longDescription:
-      'EDConnekt comble le fossé entre les enseignants, les étudiants et l’administration. La plateforme offre des graphiques de progression en temps réel, un système de badges de compétences et un portail parent sécurisé. Développé avec Next.js pour les performances SSR et un backend Java Spring Boot robuste avec authentification JWT basée sur les rôles.',
+      'Xéétali est une solution numérique de pointe (Progressive Web App) conçue pour le Centre National de Transfusion Sanguine. Elle permet un suivi sécurisé des données de santé avec une interface optimisée pour mobile et bureau, incluant la gestion du thème sombre natif et des temps de réponse instantanés.',
     language: 'TypeScript',
     color: '#3178c6',
     stars: 1,
     forks: 0,
-    tags: ['TypeScript', 'React', 'Next.js', 'Tailwind CSS', 'Prisma', 'Spring Boot', 'JWT'],
-    github: 'https://github.com/ouzfeya7/edconnekt',
-    demo: null,
-    image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&q=80&w=1000',
-    category: 'EdTech',
+    tags: ['React', 'TypeScript', 'PWA', 'Healthcare', 'Vite', 'Tailwind CSS'],
+    github: 'https://github.com/ouzfeya7/xeetali-health',
+    demo: 'https://xeetali-health.vercel.app',
+    image: 'https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?auto=format&fit=crop&q=80&w=1000',
+    category: 'Healthcare / PWA',
   },
   {
-    id: 'seter',
-    name: 'SETER',
+    id: 'ummisco',
+    name: 'UMMISCO Frontend',
     description:
-      'Application mobile pour le Train Express Régional de Dakar. Calcul d’itinéraire hors ligne, alertes de retard en temps réel et gestion d’abonnements.',
+      'Plateforme web frontend pour l’Unité de Modélisation Mathématique et Informatique des Systèmes Complexes.',
     longDescription:
-      'Une application mobile riche en fonctionnalités pour le Train Express Régional (TER) de Dakar. Elle intègre le calcul d’itinéraires hors ligne, des notifications push pour les retards et une expérience utilisateur fluide développée en React Native pour des performances natives sur iOS et Android. Backend piloté par une API REST Node.js avec mises à jour en temps réel via WebSocket.',
-    language: 'TypeScript',
-    color: '#3178c6',
-    stars: 1,
+      'Interface utilisateur moderne et réactive développée pour UMMISCO, facilitant l’accès aux ressources de modélisation mathématique et aux données de recherche. L’application offre une navigation fluide et des composants visuels avancés pour présenter les travaux scientifiques et l’organisation de l’unité.',
+    language: 'React',
+    color: '#61dafb',
+    stars: 0,
     forks: 0,
-    tags: ['TypeScript', 'React Native', 'Mobile', 'Transport', 'REST API', 'WebSocket'],
-    github: 'https://github.com/ouzfeya7/SETER',
-    demo: null,
-    image: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&q=80&w=1000',
-    category: 'Mobile',
+    tags: ['React', 'Frontend', 'Web', 'Tailwind CSS', 'UI/UX'],
+    github: 'https://github.com/ouzfeya7/NEXUS-UMMISCO',
+    demo: 'https://ummisco-frontend.onrender.com',
+    image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1000',
+    category: 'Frontend',
   },
   {
     id: 'portfolio',
@@ -196,7 +198,7 @@ export function Projects() {
     const syncGitHubRepos = async () => {
       setIsSyncing(true);
       try {
-        const response = await fetch('https://api.github.com/users/ouzfeya7/repos?sort=updated&per_page=30');
+        const response = await fetch('/api/github');
         if (!response.ok) throw new Error('GitHub API error');
         const data = await response.json();
         
@@ -234,7 +236,7 @@ export function Projects() {
             return `Mis à jour le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
           };
 
-          const fetchedRepos = data.map((repo: any) => ({
+          const fetchedRepos: Repository[] = data.map((repo: any) => ({
             name: repo.name,
             language: repo.language || 'Markdown',
             color: languageColors[repo.language] || '#888888',
@@ -244,20 +246,10 @@ export function Projects() {
             timestamp: new Date(repo.updated_at).getTime(),
           }));
 
-          const merged = [...defaultRepositories];
-          for (const fetched of fetchedRepos) {
-            const idx = merged.findIndex((r) => r.name.toLowerCase() === fetched.name.toLowerCase());
-            if (idx !== -1) {
-              merged[idx] = { ...merged[idx], ...fetched };
-            } else {
-              merged.push(fetched);
-            }
-          }
-
           // Tri strictement décroissant (les plus récents en premier en haut de la liste)
-          merged.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          fetchedRepos.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-          setRepoList(merged);
+          setRepoList(fetchedRepos);
         }
       } catch (error) {
         console.warn('Erreur lors de la synchronisation GitHub, maintien de la liste par défaut.', error);
@@ -348,7 +340,7 @@ export function Projects() {
                   </span>
                 </div>
               </div>
-              <ul className="divide-y divide-teal-500/10 max-h-[515px] overflow-y-scroll scrollbar-thin scrollbar-thumb-teal-500/20 custom-scrollbar">
+              <ul data-lenis-prevent="true" className="divide-y divide-teal-500/10 max-h-128.75 overflow-y-scroll overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20 custom-scrollbar">
                 {repoList.map((repo) => (
                   <li key={repo.name}>
                     <a
@@ -533,7 +525,7 @@ export function Projects() {
               </div>
 
               {/* Modal body */}
-              <div className="p-6 sm:p-10 overflow-y-auto scrollbar-thin scrollbar-thumb-teal-500/20">
+              <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20">
                 <div className="grid md:grid-cols-3 gap-10">
                   <div className="md:col-span-2 space-y-6">
                     <div>

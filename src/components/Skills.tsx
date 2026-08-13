@@ -172,7 +172,7 @@ export function Skills() {
 
         {/* ── 3D Globe ── */}
         <div
-          className="h-[680px] w-full flex items-center justify-center relative mb-24 overflow-visible"
+          className="h-170 w-full flex items-center justify-center relative mb-24 overflow-visible"
           aria-label="Globe 3D interactif des compétences — glisser pour explorer"
         >
           {/* Canvas étendu au-delà pour que les icônes aux bords ne soient pas coupées */}

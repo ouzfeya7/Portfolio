@@ -134,7 +134,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
         </div>
 
         {/* Content */}
-        <div ref={scrollRef} className="flex-1 p-4 font-mono text-sm overflow-y-auto scrollbar-thin scrollbar-thumb-teal-500/20" onClick={() => inputRef.current?.focus()}>
+        <div data-lenis-prevent="true" ref={scrollRef} className="flex-1 p-4 font-mono text-sm overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20" onClick={() => inputRef.current?.focus()}>
           {history.map((item, i) => (
             <div key={i} className={`mb-1 ${getColor(item.type)}`}>
               {item.type === 'input' && <span className="text-teal-400 mr-2">➜</span>}

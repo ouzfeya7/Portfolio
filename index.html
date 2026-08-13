@@ -1,13 +1,135 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/jpeg" href="https://abdulmomin.dev/images/avatar.jpg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Abdul Momin | Full Stack Software Engineer</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css">
+
+    <!-- ═══════════════════════════════════════════════════════════
+         FAVICON — local SVG (no external dependency)
+    ═══════════════════════════════════════════════════════════ -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.svg" />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         PRIMARY SEO
+    ═══════════════════════════════════════════════════════════ -->
+    <title>Ousmane Faye — Ingénieur Full Stack · React · Spring Boot · ESP Dakar</title>
+    <meta name="description" content="Portfolio d'Ousmane Faye, étudiant en Génie Logiciel à l'ESP Dakar. Spécialiste Full Stack (React, TypeScript, Spring Boot). Créateur de TranspoBot (IA + NLP), EDConnekt (EdTech) et SETER (Mobile). Disponible pour des stages et collaborations." />
+    <meta name="author" content="Ousmane Faye" />
+    <meta name="keywords" content="Ousmane Faye, développeur full stack, développeur React, Spring Boot, TypeScript, ESP Dakar, portfolio, ingénieur logiciel Sénégal, ouzfeya7" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://ouzfeya.dev" />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         OPEN GRAPH (Facebook, LinkedIn, WhatsApp)
+    ═══════════════════════════════════════════════════════════ -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ouzfeya.dev" />
+    <meta property="og:title" content="Ousmane Faye — Ingénieur Full Stack · React · Spring Boot" />
+    <meta property="og:description" content="Étudiant en Génie Logiciel à l'ESP Dakar. Conception de systèmes performants avec React, TypeScript & Spring Boot. Disponible pour des stages et collaborations." />
+    <meta property="og:image" content="https://ouzfeya.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Portfolio d'Ousmane Faye — Ingénieur Full Stack" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Portfolio d'Ousmane Faye" />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TWITTER CARD
+    ═══════════════════════════════════════════════════════════ -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@ouzfeya7" />
+    <meta name="twitter:creator" content="@ouzfeya7" />
+    <meta name="twitter:title" content="Ousmane Faye — Ingénieur Full Stack" />
+    <meta name="twitter:description" content="Étudiant en Génie Logiciel à l'ESP Dakar. React · TypeScript · Spring Boot. Disponible pour un stage." />
+    <meta name="twitter:image" content="https://ouzfeya.dev/og-image.png" />
+    <meta name="twitter:image:alt" content="Portfolio d'Ousmane Faye" />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         SCHEMA.ORG — Structured Data
+    ═══════════════════════════════════════════════════════════ -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": "Ousmane Faye",
+      "url": "https://ouzfeya.dev",
+      "image": "https://ouzfeya.dev/og-image.png",
+      "jobTitle": "Étudiant en Génie Logiciel & Développeur Full Stack",
+      "description": "Étudiant en Génie Logiciel à l'ESP Dakar spécialisé dans le développement Full Stack avec React, TypeScript et Spring Boot.",
+      "email": "fayette0103@gmail.com",
+      "alumniOf": {
+        "@type": "EducationalOrganization",
+        "name": "École Supérieure Polytechnique de Dakar",
+        "url": "https://esp.sn"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Dakar",
+        "addressCountry": "SN"
+      },
+      "sameAs": [
+        "https://github.com/ouzfeya7",
+        "https://linkedin.com/in/ousmane-faye-3b41192a9"
+      ],
+      "knowsAbout": [
+        "React",
+        "TypeScript",
+        "Java",
+        "Spring Boot",
+        "Docker",
+        "CI/CD",
+        "SQL",
+        "REST API",
+        "Three.js"
+      ]
+    }
+    </script>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         PERFORMANCE — Resource Hints
+    ═══════════════════════════════════════════════════════════ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         FONTS — Space Grotesk + Inter (display=swap for LCP)
+    ═══════════════════════════════════════════════════════════ -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         DEVICONS — Tech icons
+    ═══════════════════════════════════════════════════════════ -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css"
+    />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         THEME COLOR — Mobile browser chrome
+    ═══════════════════════════════════════════════════════════ -->
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+
+    <!-- ═══════════════════════════════════════════════════════════
+         APPLE / PWA
+    ═══════════════════════════════════════════════════════════ -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Ousmane Faye" />
   </head>
   <body>
+    <!-- Skip to main content — Accessibility -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-99999 focus:px-4 focus:py-2 focus:bg-teal-500 focus:text-black focus:font-bold focus:rounded focus:outline-none"
+    >
+      Passer au contenu principal
+    </a>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

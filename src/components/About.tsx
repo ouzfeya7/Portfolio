@@ -99,10 +99,11 @@ export function About() {
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
                   <dt className="text-gray-500 text-xs tracking-wider uppercase flex items-center gap-1">
-                    <Terminal className="w-3 h-3" aria-hidden="true" /> Entreprise
+                    <Terminal className="w-3 h-3" aria-hidden="true" /> Engagement
                   </dt>
-                  <dd className="text-xs font-bold text-orange-400">Orange</dd>
+                  <dd className="text-xs font-bold text-orange-400">Président Adjoint IT (CEE)</dd>
                 </div>
+
                 <div className="flex justify-between items-center py-2">
                   <dt className="text-gray-500 text-xs tracking-wider uppercase">Statut</dt>
                   <dd>
@@ -153,10 +154,10 @@ export function About() {
                   <span className="text-yellow-400">whoami</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  Étudiant en Génie Logiciel à l'{' '}
-                  <strong className="text-white">École Supérieure Polytechnique de Dakar</strong> et collaborateur chez <strong className="text-orange-400">Orange</strong>.
-                  J'associe de solides bases en programmation et en architecture logicielle à une
-                  passion pour les systèmes complexes et les technologies innovantes.
+                  Élève-Ingénieur en Génie Logiciel à l'{' '}
+                  <strong className="text-white">École Supérieure Polytechnique de Dakar</strong> et Président Adjoint de la Commission IT du <strong className="text-orange-400">CEE</strong>.
+                  Je conjugue une rigueur académique dans les paradigmes de la programmation et l'architecture logicielle avec une
+                  fascination inextinguible pour la modélisation de systèmes complexes et l'avant-garde technologique.
                 </p>
                 <p>
                   <span className="text-teal-400" aria-hidden="true">➜</span>{' '}
@@ -164,12 +165,12 @@ export function About() {
                   <span className="text-white">mission.txt</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  Guidé par la recherche d'impact et l'adaptabilité, je développe des solutions qui répondent à des problématiques concrètes.
-                  Mes priorités actuelles :{' '}
-                  <strong className="text-teal-300">Full Stack (React / Spring Boot)</strong>,{' '}
-                  <strong className="text-teal-300">Architecture d'API REST</strong>, et{' '}
-                  <strong className="text-yellow-400">CI/CD & Docker</strong>. Ouvert aux
-                  stages et aux collaborations internationales.
+                  Mû par une quête d'impact pragmatique et une profonde résilience intellectuelle, je conçois et orchestre des solutions logicielles scalables pour pallier les défis de l'ingénierie moderne.
+                  Mon spectre de compétences s'articule autour de l'écosystème{' '}
+                  <strong className="text-teal-300">Full Stack (React / Spring Boot)</strong>, du design d'{' '}
+                  <strong className="text-teal-300">Architectures API RESTful</strong>, et de l'automatisation via{' '}
+                  <strong className="text-yellow-400">CI/CD & Docker</strong>. Je demeure réceptif aux opportunités
+                  de stage et aux synergies à l'échelle internationale.
                 </p>
               </div>
             </div>

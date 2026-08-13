@@ -1,5 +1,7 @@
 import { Cpu, Globe as GlobeIcon } from 'lucide-react';
 import { Globe } from './Globe';
+import { useGithub } from '../hooks/useGithub';
+import { useMemo } from 'react';
 
 // ── Skill data with categories and proficiency levels ────────────────────
 const skillCategories = [
@@ -95,6 +97,33 @@ function SkillBar({
 }
 
 export function Skills() {
+  const { topLanguages } = useGithub();
+  
+  const additionalTech = useMemo(() => {
+    const baseTech = [
+      'React Native', 'Next.js', 'Prisma', 'Oracle DB', 'Three.js',
+      'Framer Motion', 'GSAP', 'Pandas', 'C', 'Bash'
+    ];
+    
+    // Merge GitHub languages that are not already in main categories or baseTech
+    const existing = new Set([
+      ...baseTech.map(t => t.toLowerCase()),
+      'react', 'typescript', 'tailwind css', 'html5 / css3', 'javascript', 'javascript (es2024)',
+      'java / spring boot', 'java', 'spring boot', 'php', 'python', 'sql (mysql / postgresql)', 'mysql', 'postgresql',
+      'git / github', 'git', 'github', 'docker', 'linux cli', 'linux', 'junit / jest', 'jest'
+    ]);
+    
+    const combined = [...baseTech];
+    topLanguages.forEach(lang => {
+      if (!existing.has(lang.toLowerCase())) {
+        combined.push(lang);
+        existing.add(lang.toLowerCase());
+      }
+    });
+    
+    return combined;
+  }, [topLanguages]);
+
   return (
     <section
       id="skills"
@@ -155,10 +184,7 @@ export function Skills() {
             Technologies Complémentaires
           </h3>
           <div className="flex flex-wrap gap-2" role="list" aria-label="Technologies complémentaires">
-            {[
-              'React Native', 'Next.js', 'Prisma', 'Oracle DB', 'Three.js',
-              'Framer Motion', 'GSAP', 'Pandas', 'C', 'Bash',
-            ].map((tech) => (
+            {additionalTech.map((tech) => (
               <span
                 key={tech}
                 role="listitem"

@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from 'react';
 import { FolderOpen, Book, Star, ExternalLink, GitFork, X, Code2, Globe, Lock } from 'lucide-react';
+import { useGithub } from '../hooks/useGithub';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // ── Repository list ────────────────────────────────────────────────────────
@@ -189,80 +190,61 @@ function HolographicCard({
 
 export function Projects() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [repoList, setRepoList] = useState<Repository[]>(defaultRepositories);
-  const [isSyncing, setIsSyncing] = useState(false);
+  
+  const { repos, loading } = useGithub();
+  const isSyncing = loading;
 
-  // Synchronisation en temps réel avec l'API GitHub pour le compte ouzfeya7
-  useEffect(() => {
-    let isMounted = true;
-    const syncGitHubRepos = async () => {
-      setIsSyncing(true);
-      try {
-        const response = await fetch('/api/github');
-        if (!response.ok) throw new Error('GitHub API error');
-        const data = await response.json();
-        
-        if (isMounted && Array.isArray(data)) {
-          const languageColors: Record<string, string> = {
-            TypeScript: '#3178c6',
-            JavaScript: '#f1e05a',
-            Java: '#b07219',
-            Python: '#3572A5',
-            HTML: '#e34c26',
-            CSS: '#563d7c',
-            PHP: '#4F5D95',
-            Go: '#00add8',
-            C: '#555555',
-            'C++': '#f34b7d',
-            Shell: '#89e051',
-            Vue: '#41b883',
-            Ruby: '#701516',
-            Dart: '#00B4AB',
-            Markdown: '#083fa1',
-            'Jupyter Notebook': '#DA5B0B',
-          };
+  const repoList = useMemo(() => {
+    if (!repos || repos.length === 0) return defaultRepositories;
 
-          const formatRelativeTime = (dateString: string): string => {
-            const diffMs = Date.now() - new Date(dateString).getTime();
-            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-            if (diffDays === 0) {
-              const diffHours = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60)));
-              return `Mis à jour il y a ${diffHours}h`;
-            }
-            if (diffDays === 1) return 'Mis à jour hier';
-            if (diffDays < 7) return `Mis à jour il y a ${diffDays}j`;
-            if (diffDays < 30) return `Mis à jour il y a ${Math.floor(diffDays / 7)} sem.`;
-            const d = new Date(dateString);
-            return `Mis à jour le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
-          };
+    const languageColors: Record<string, string> = {
+      TypeScript: '#3178c6',
+      JavaScript: '#f1e05a',
+      Java: '#b07219',
+      Python: '#3572A5',
+      HTML: '#e34c26',
+      CSS: '#563d7c',
+      PHP: '#4F5D95',
+      Go: '#00add8',
+      C: '#555555',
+      'C++': '#f34b7d',
+      Shell: '#89e051',
+      Vue: '#41b883',
+      Ruby: '#701516',
+      Dart: '#00B4AB',
+      Markdown: '#083fa1',
+      'Jupyter Notebook': '#DA5B0B',
+    };
 
-          const fetchedRepos: Repository[] = data.map((repo: any) => ({
-            name: repo.name,
-            language: repo.language || 'Markdown',
-            color: languageColors[repo.language] || '#888888',
-            updated: formatRelativeTime(repo.updated_at),
-            url: repo.html_url,
-            private: repo.private,
-            timestamp: new Date(repo.updated_at).getTime(),
-          }));
-
-          // Tri strictement décroissant (les plus récents en premier en haut de la liste)
-          fetchedRepos.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-          setRepoList(fetchedRepos);
-        }
-      } catch (error) {
-        console.warn('Erreur lors de la synchronisation GitHub, maintien de la liste par défaut.', error);
-      } finally {
-        if (isMounted) setIsSyncing(false);
+    const formatRelativeTime = (dateString: string): string => {
+      const diffMs = Date.now() - new Date(dateString).getTime();
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      if (diffDays === 0) {
+        const diffHours = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60)));
+        return `Mis à jour il y a ${diffHours}h`;
       }
+      if (diffDays === 1) return 'Mis à jour hier';
+      if (diffDays < 7) return `Mis à jour il y a ${diffDays}j`;
+      if (diffDays < 30) return `Mis à jour il y a ${Math.floor(diffDays / 7)} sem.`;
+      const d = new Date(dateString);
+      return `Mis à jour le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
     };
 
-    syncGitHubRepos();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    const fetchedRepos: Repository[] = repos.map((repo: any) => ({
+      name: repo.name,
+      language: repo.language || 'Markdown',
+      color: languageColors[repo.language] || '#888888',
+      updated: formatRelativeTime(repo.updated_at),
+      url: repo.html_url,
+      private: repo.private,
+      timestamp: new Date(repo.updated_at).getTime(),
+    }));
+
+    // Tri strictement décroissant (les plus récents en premier en haut de la liste)
+    fetchedRepos.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    return fetchedRepos;
+  }, [repos]);
 
   // Prevent background scroll when modal is open
   useEffect(() => {

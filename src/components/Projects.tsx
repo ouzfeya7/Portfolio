@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { FolderOpen, Book, Star, ExternalLink, GitFork, X, Code2, Globe, Lock } from 'lucide-react';
 import { useGithub } from '../hooks/useGithub';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 // ── Repository list ────────────────────────────────────────────────────────
 interface Repository {
@@ -247,18 +248,8 @@ export function Projects() {
     return fetchedRepos;
   }, [repos]);
 
-  // Prevent background scroll when modal is open (iOS-safe: target #root not body)
-  useEffect(() => {
-    const root = document.getElementById('root');
-    if (selectedProject) {
-      if (root) { root.style.overflow = 'hidden'; root.style.height = '100vh'; }
-    } else {
-      if (root) { root.style.overflow = ''; root.style.height = ''; }
-    }
-    return () => {
-      if (root) { root.style.overflow = ''; root.style.height = ''; }
-    };
-  }, [selectedProject]);
+  // Lock scroll when modal open — restores position on close
+  useScrollLock(!!selectedProject);
 
   // Keyboard close
   useEffect(() => {

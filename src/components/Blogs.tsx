@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Calendar, Clock, ChevronRight, Pin, Tag, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 const blogs = [
   {
@@ -92,19 +93,16 @@ export function Blogs() {
   const [selectedBlog, setSelectedBlog] = useState<Blog | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Prevent background scroll when modal is open (iOS-safe: target #root not body)
+  // Lock scroll when modal open — restores position on close
+  useScrollLock(!!selectedBlog);
+
+  // Focus close button when modal opens
   useEffect(() => {
-    const root = document.getElementById('root');
     if (selectedBlog) {
-      if (root) { root.style.overflow = 'hidden'; root.style.height = '100vh'; }
       setTimeout(() => closeButtonRef.current?.focus(), 100);
-    } else {
-      if (root) { root.style.overflow = ''; root.style.height = ''; }
     }
-    return () => {
-      if (root) { root.style.overflow = ''; root.style.height = ''; }
-    };
   }, [selectedBlog]);
+
 
   // Keyboard close
   useEffect(() => {

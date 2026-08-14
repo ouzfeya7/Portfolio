@@ -234,10 +234,31 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       document.body.style.cursor = 'none'; // Revenir au CustomCursor
     };
 
-    const onDown = (e: PointerEvent) => handleDown(e.clientX, e.clientY, e.target, e.button === 2);
-    const onMove = (e: PointerEvent) => handleMove(e.clientX, e.clientY);
-    const onTouchStart = (e: TouchEvent) => handleDown(e.touches[0].clientX, e.touches[0].clientY, e.target, e.touches.length >= 2);
-    const onTouchMove = (e: TouchEvent) => handleMove(e.touches[0].clientX, e.touches[0].clientY);
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return; // Laisse les events touch dédiés gérer le mobile
+      handleDown(e.clientX, e.clientY, e.target, e.button === 2);
+    };
+    
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      handleMove(e.clientX, e.clientY);
+    };
+    
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length < 2) return; // 1 doigt = on ne fait rien, on laisse le navigateur scroller la page
+      // 2 doigts ou plus = manipulation du robot
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      handleDown(cx, cy, e.target, true); // Rotation par défaut à 2 doigts
+    };
+    
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length < 2) return;
+      e.preventDefault(); // On bloque le scroll natif (ou le pinch zoom) car on manipule le robot
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      handleMove(cx, cy);
+    };
 
     const handleDoubleClick = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth) * 2 - 1;

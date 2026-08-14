@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, Calendar, Clock, ChevronRight, Pin, Tag, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -271,7 +272,7 @@ export function Blogs() {
 
       {/* ── Blog Detail Modal ── */}
       <AnimatePresence>
-        {selectedBlog && (
+        {selectedBlog && createPortal(
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -300,7 +301,7 @@ export function Blogs() {
                 ref={closeButtonRef}
                 onClick={() => setSelectedBlog(null)}
                 aria-label="Fermer l'article"
-                className="absolute top-4 right-4 z-10 p-2 bg-black/50 hover:bg-orange-500/20 text-gray-400 hover:text-orange-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-orange-500/30 focus-visible:outline-2 focus-visible:outline-orange-400"
+                className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-orange-500/20 text-gray-400 hover:text-orange-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-orange-500/30 focus-visible:outline-2 focus-visible:outline-orange-400"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -383,7 +384,8 @@ export function Blogs() {
                 </div>
               </div>
             </motion.div>
-          </motion.div>
+          </motion.div>,
+          document.body
         )}
       </AnimatePresence>
     </section>

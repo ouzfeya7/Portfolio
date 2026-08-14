@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { FolderOpen, Book, Star, ExternalLink, GitFork, X, Code2, Globe, Lock } from 'lucide-react';
 import { useGithub } from '../hooks/useGithub';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -442,7 +443,7 @@ export function Projects() {
 
       {/* ── Project Detail Modal ── */}
       <AnimatePresence>
-        {selectedProject && (
+        {selectedProject && createPortal(
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -471,7 +472,7 @@ export function Projects() {
               <button
                 onClick={() => setSelectedProject(null)}
                 aria-label="Fermer les détails du projet"
-                className="absolute top-4 right-4 z-10 p-2 bg-black/50 hover:bg-teal-500/20 text-gray-400 hover:text-teal-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-teal-500/30 focus-visible:outline-2 focus-visible:outline-teal-400"
+                className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-teal-500/20 text-gray-400 hover:text-teal-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-teal-500/30 focus-visible:outline-2 focus-visible:outline-teal-400"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -576,7 +577,8 @@ export function Projects() {
                 </div>
               </div>
             </motion.div>
-          </motion.div>
+          </motion.div>,
+          document.body
         )}
       </AnimatePresence>
     </section>

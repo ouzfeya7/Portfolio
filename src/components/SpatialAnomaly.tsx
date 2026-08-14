@@ -1,6 +1,6 @@
 import { useRef, Suspense, useEffect, useState, useMemo, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useGLTF, useAnimations, Trail } from '@react-three/drei';
+import { useGLTF, useAnimations, Trail, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { Volume2, VolumeX, Bot, X, Mic, MicOff, Play, Footprints, Zap, ChevronsUp, Hand, RotateCcw } from 'lucide-react';
@@ -678,6 +678,14 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
           castShadow 
           target={scannerTarget}
         />
+        
+        {/* Effet visuel "Aura de puissance" selon le scénario */}
+        {['combat_dance', 'jump', 'dash'].includes(scenario.motion || '') && (
+          <Sparkles count={150} scale={2} size={4} speed={2} opacity={0.6} color="#ff7b00" position={[0, 1, 0]} />
+        )}
+        {['stretch_arms', 'lift_leg', 'transmit'].includes(scenario.motion || '') && (
+          <Sparkles count={50} scale={1.5} size={2} speed={0.5} opacity={0.8} color="#00f0ff" position={[0, 1.5, 0]} />
+        )}
 
         {/* Trail effect */}
         { (scenario.motion === 'dash' || scenario.motion === 'gravity_defy' || scenario.motion === 'combat_dance') && (
@@ -743,23 +751,37 @@ function parseCommand(raw: string): { anim: string | null; motion: string | null
     return { anim: 'Idle', motion: 'stretch_arms', feedback: 'OK_Bras', intent: 'STRETCH_ARMS' };
   } else if (command.match(/(jambe|leve|pied|flamingo|gauche)/)) {
     return { anim: 'Idle', motion: 'lift_leg', feedback: 'OK_Jambe', intent: 'LIFT_LEG' };
+  } else if (command.match(/(combat|demo|demonstration|montre|style)/)) {
+    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
   } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
     return { anim: null, motion: null, feedback: 'OK_Normal', intent: 'STOP' };
   }
   return { anim: null, motion: null, feedback: 'UNKNOWN', intent: 'UNKNOWN' };
 }
 
-function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | null | undefined) {
-  const [voiceAnim, setVoiceAnim] = useState<string | null>(null);
-  const [voiceMotion, setVoiceMotion] = useState<string | null>(null);
+function parseMultipleCommands(raw: string) {
+  // Découper la phrase sur les mots de liaison (puis, ensuite, et, apres)
+  const parts = raw.split(/\b(?:puis|ensuite|et|apres|après)\b/i);
+  const cmds = [];
+  for (const part of parts) {
+    if (!part.trim()) continue;
+    const parsed = parseCommand(part);
+    if (parsed.intent !== 'UNKNOWN') {
+      cmds.push(parsed);
+    }
+  }
+  // Si aucune commande valide n'est trouvée, on retourne la phrase entière au parseur
+  if (cmds.length === 0) return [parseCommand(raw)];
+  return cmds;
+}
+
+function useVoiceCommands(onCommand: (cmd: string) => void) {
   const [isListening, setIsListening] = useState(false);
-  const [lastTranscript, setLastTranscript] = useState("");
   const [commandFeedback, setCommandFeedback] = useState("");
   
   const recognitionRef = useRef<any>(null);
   const shouldListenRef = useRef(false);
   const feedbackTimeout = useRef<number | null>(null);
-  const jumpTimeout = useRef<number | null>(null);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -782,36 +804,11 @@ function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void
       const lastResult = event.results[event.results.length - 1];
       const raw = lastResult[0].transcript.trim().toLowerCase();
       
-      addLog('USER', raw);
-      
-      const { anim, motion, feedback, intent } = parseCommand(raw);
-
-      setLastTranscript(raw);
-      setCommandFeedback(feedback);
-      
-      const spokenResponse = speak(intent);
-      if (spokenResponse) {
-        addLog('ROBOT', spokenResponse);
-      } else {
-        addLog('ROBOT', intent === 'UNKNOWN' ? "Erreur de compréhension." : "Exécution de la commande.");
-      }
-
-      if (feedback === 'OK_Saut') {
-        setVoiceAnim('Run');
-        setVoiceMotion('jump');
-        if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
-        jumpTimeout.current = window.setTimeout(() => {
-          setVoiceMotion(null);
-          setVoiceAnim('Idle');
-        }, 1500);
-      } else {
-        setVoiceAnim(anim);
-        setVoiceMotion(motion);
-      }
+      setCommandFeedback('OK_Marche'); // Feedback temporaire visuel
+      onCommand(raw);
 
       if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
       feedbackTimeout.current = window.setTimeout(() => {
-        setLastTranscript('');
         setCommandFeedback('WAITING');
       }, 4000);
     };
@@ -829,7 +826,6 @@ function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void
       if (shouldListenRef.current) {
         try { recognition.start(); } catch(e) {}
       } else {
-        setLastTranscript("");
         setCommandFeedback("");
       }
     };
@@ -839,10 +835,9 @@ function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void
     return () => {
       shouldListenRef.current = false;
       recognition.stop();
-      if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
       if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
     };
-  }, [addLog, speak]);
+  }, [onCommand]);
 
   const toggleVoice = () => {
     if (isListening) {
@@ -858,45 +853,15 @@ function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void
     }
   };
 
-  return { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback };
+  return { isListening, toggleVoice, commandFeedback };
 }
 
 // --- Hook pour les commandes texte ---
-function useTextCommand(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | null | undefined) {
+function useTextCommand(onCommand: (cmd: string) => void) {
   const [textInput, setTextInput] = useState('');
-  const [textAnim, setTextAnim] = useState<string | null>(null);
-  const [textMotion, setTextMotion] = useState<string | null>(null);
-  const [textFeedback, setTextFeedback] = useState('');
-  const jumpTimeout = useRef<number | null>(null);
-  const feedbackTimeout = useRef<number | null>(null);
 
   const submitCommand = (cmd: string) => {
-    addLog('USER', cmd);
-    const { anim, motion, feedback, intent } = parseCommand(cmd);
-    setTextFeedback(feedback);
-    
-    const spokenResponse = speak(intent);
-    if (spokenResponse) {
-      addLog('ROBOT', spokenResponse);
-    } else {
-      addLog('ROBOT', intent === 'UNKNOWN' ? "Erreur de syntaxe." : "Ordre reçu.");
-    }
-
-    if (feedback === 'OK_Saut') {
-      setTextAnim('Run');
-      setTextMotion('jump');
-      if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
-      jumpTimeout.current = window.setTimeout(() => {
-        setTextMotion(null);
-        setTextAnim('Idle');
-      }, 1500);
-    } else {
-      setTextAnim(anim);
-      setTextMotion(motion);
-    }
-
-    if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
-    feedbackTimeout.current = window.setTimeout(() => setTextFeedback(''), 3000);
+    onCommand(cmd);
     setTextInput('');
   };
 
@@ -906,12 +871,7 @@ function useTextCommand(addLog: (sender: 'USER'|'ROBOT', text: string) => void, 
     }
   };
 
-  useEffect(() => () => {
-    if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
-    if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
-  }, []);
-
-  return { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand };
+  return { textInput, setTextInput, handleKeyDown, submitCommand };
 }
 
 
@@ -925,14 +885,59 @@ export function SpatialAnomaly() {
     setChatLog(prev => [...prev, { sender, text, id: Date.now() + Math.random() }]);
   }, []);
 
-  const { voiceAnim, voiceMotion, isListening, toggleVoice } = useVoiceCommands(addLog, speak);
-  const { textInput, setTextInput, textAnim, textMotion, handleKeyDown, submitCommand } = useTextCommand(addLog, speak);
+  // -- Queue des commandes
+  const [commandQueue, setCommandQueue] = useState<any[]>([]);
+  const [activeAnim, setActiveAnim] = useState<string | null>(null);
+  const [activeMotion, setActiveMotion] = useState<string | null>(null);
+
+  const handleCommand = useCallback((raw: string) => {
+    addLog('USER', raw);
+    const cmds = parseMultipleCommands(raw);
+    
+    // Si la file était vide, on déclenche de suite, sinon on ajoute à la suite
+    setCommandQueue(prev => [...prev, ...cmds]);
+  }, [addLog]);
+
+  useEffect(() => {
+    if (commandQueue.length > 0) {
+      const currentCmd = commandQueue[0];
+      
+      setActiveAnim(currentCmd.anim);
+      setActiveMotion(currentCmd.motion);
+      
+      const spokenResponse = speak(currentCmd.intent);
+      if (spokenResponse) {
+        addLog('ROBOT', spokenResponse);
+      } else {
+        addLog('ROBOT', currentCmd.intent === 'UNKNOWN' ? "Je ne comprends pas cette requête." : "Action confirmée.");
+      }
+
+      // Durée dynamique en fonction de l'action
+      let duration = 3000;
+      if (currentCmd.feedback === 'OK_Saut') duration = 1500;
+      else if (currentCmd.feedback === 'OK_Danse') duration = 4000;
+      else if (currentCmd.feedback === 'OK_Bras' || currentCmd.feedback === 'OK_Jambe') duration = 3000;
+      else if (currentCmd.feedback === 'OK_Marche' || currentCmd.feedback === 'OK_Course') duration = 2500;
+
+      const timer = window.setTimeout(() => {
+        setCommandQueue(prev => prev.slice(1));
+      }, duration);
+
+      return () => clearTimeout(timer);
+    } else {
+      setActiveAnim(null);
+      setActiveMotion(null);
+    }
+  }, [commandQueue, speak, addLog]);
+
+  const { isListening, toggleVoice, commandFeedback } = useVoiceCommands(handleCommand);
+  const { textInput, setTextInput, handleKeyDown, submitCommand } = useTextCommand(handleCommand);
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
   
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
 
-  // Priorité : voix > texte > section du site
+  // Priorité : activeAnim (queue) > section du site
   const scenario = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     const updated = { ...baseScenario };
@@ -940,15 +945,13 @@ export function SpatialAnomaly() {
     // On mobile, center the robot
     if (isMobile) {
       updated.x = 0;
-      updated.y = -1.2; // Move up a bit on mobile to be more visible
+      updated.y = -1.2; 
     }
 
-    const activeAnim = voiceAnim ?? textAnim;
-    const activeMotion = voiceMotion ?? textMotion;
     if (activeAnim) updated.anim = activeAnim;
     if (activeMotion) updated.motion = activeMotion;
     return updated as Scenario;
-  }, [baseScenario, voiceAnim, voiceMotion, textAnim, textMotion]);
+  }, [baseScenario, activeAnim, activeMotion]);
 
   return (
     <div

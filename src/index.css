@@ -20,6 +20,8 @@
     /* ⚠️ DO NOT add scroll-behavior: smooth here — Lenis handles it.
        Mixing both causes erratic scroll behavior on some browsers. */
     -webkit-text-size-adjust: 100%;
+    /* Mobile safe areas (Notches, Dynamic Island, Home indicator) */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   body {

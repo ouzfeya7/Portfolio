@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, Calendar, Clock, ChevronRight, Pin, Tag, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -120,7 +121,7 @@ export function Blogs() {
     <section
       id="blogs"
       aria-labelledby="blogs-heading"
-      className="min-h-screen py-20 px-6 lg:px-16 relative z-10"
+      className="min-h-screen py-16 sm:py-20 px-4 sm:px-6 lg:px-16 relative z-10"
     >
       <div className="max-w-6xl mx-auto">
 
@@ -271,12 +272,12 @@ export function Blogs() {
 
       {/* ── Blog Detail Modal ── */}
       <AnimatePresence>
-        {selectedBlog && (
+        {selectedBlog && createPortal(
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 z-100 flex items-center justify-center p-2 sm:p-4 md:p-6"
             role="dialog"
             aria-modal="true"
             aria-labelledby={`blog-modal-title-${selectedBlog.id}`}
@@ -300,7 +301,7 @@ export function Blogs() {
                 ref={closeButtonRef}
                 onClick={() => setSelectedBlog(null)}
                 aria-label="Fermer l'article"
-                className="absolute top-4 right-4 z-10 p-2 bg-black/50 hover:bg-orange-500/20 text-gray-400 hover:text-orange-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-orange-500/30 focus-visible:outline-2 focus-visible:outline-orange-400"
+                className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-orange-500/20 text-gray-400 hover:text-orange-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-orange-500/30 focus-visible:outline-2 focus-visible:outline-orange-400"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -383,7 +384,8 @@ export function Blogs() {
                 </div>
               </div>
             </motion.div>
-          </motion.div>
+          </motion.div>,
+          document.body
         )}
       </AnimatePresence>
     </section>

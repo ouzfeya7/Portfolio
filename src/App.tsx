@@ -27,11 +27,6 @@ gsap.registerPlugin(ScrollTrigger);
 // Detect if user prefers reduced motion (WCAG 2.1)
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Detect mobile / touch device
-const isMobileDevice = () =>
-  window.innerWidth < 1024 ||
-  'ontouchstart' in window ||
-  navigator.maxTouchPoints > 0;
 
 function App() {
   useEffect(() => {
@@ -64,7 +59,6 @@ function App() {
     };
   }, []);
 
-  const isMobile = isMobileDevice();
 
   return (
     <div
@@ -77,12 +71,10 @@ function App() {
       {/* ── Background 3D scene (stars, shooting stars) ── */}
       <Scene3D />
 
-      {/* ── Interactive 3D robot — desktop only, lazy loaded ── */}
-      {!isMobile && (
-        <Suspense fallback={null}>
-          <SpatialAnomaly />
-        </Suspense>
-      )}
+      {/* ── Interactive 3D robot — lazy loaded on all devices ── */}
+      <Suspense fallback={null}>
+        <SpatialAnomaly />
+      </Suspense>
 
       {/* ── Background visual layers ── */}
       {/* Grid overlay */}

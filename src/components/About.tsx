@@ -6,7 +6,7 @@ export function About() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="min-h-screen flex items-center py-20 px-6 lg:px-16 relative z-10"
+      className="min-h-screen flex items-center py-16 sm:py-20 px-4 sm:px-6 lg:px-16 relative z-10"
     >
       <div className="max-w-6xl mx-auto w-full">
         {/* Section header */}
@@ -42,7 +42,7 @@ export function About() {
               />
 
               {/* Avatar */}
-              <div className="relative w-40 h-40 mx-auto mb-8" aria-hidden="true">
+              <div className="relative w-32 h-32 sm:w-40 sm:h-40 mx-auto mb-8" aria-hidden="true">
                 <div
                   className="absolute inset-0 rounded-full border border-teal-500/30 animate-spin-slow-reverse group-hover:border-teal-400/60 transition-colors duration-500"
                   style={{ borderTopColor: 'transparent', borderBottomColor: 'transparent' }}

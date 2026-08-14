@@ -141,7 +141,7 @@ export function Hero() {
         while(alive) &#123; code() &#125;
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 lg:px-16 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center w-full">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 xs:px-5 sm:px-8 lg:px-16 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center w-full">
 
         {/* ── Left — Text content ── */}
         <div className="space-y-6 lg:space-y-7 text-left order-1 lg:order-1 mt-10 lg:mt-0">
@@ -159,7 +159,7 @@ export function Hero() {
             </div>
 
             {/* Name — h1 for SEO, one per page */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none">
+            <h1 className="text-3xl xs:text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none">
               <span className="block text-white mb-1">Bonjour, je suis</span>
               <span
                 className="bg-clip-text text-transparent"

@@ -199,7 +199,7 @@ export function Contact() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="min-h-screen py-20 px-6 lg:px-12 relative flex flex-col justify-between z-10"
+      className="min-h-screen py-16 sm:py-20 px-4 sm:px-6 lg:px-12 relative flex flex-col justify-between z-10"
     >
       <div className="max-w-6xl mx-auto w-full grow flex flex-col justify-center">
         {/* Section header */}
@@ -483,7 +483,7 @@ export function Contact() {
 
       {/* ── Footer ── */}
       <footer
-        className="w-full mt-24 pt-8 border-t border-teal-500/10 flex flex-col items-center justify-center gap-5 text-center pb-8 lg:pb-0 relative z-10 backdrop-blur-sm"
+        className="w-full mt-16 sm:mt-24 pt-8 border-t border-teal-500/10 flex flex-col items-center justify-center gap-5 text-center pb-24 xl:pb-8 relative z-10 backdrop-blur-sm"
         aria-label="Pied de page"
       >
         {/* Logo */}

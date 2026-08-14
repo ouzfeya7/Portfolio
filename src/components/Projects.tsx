@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { FolderOpen, Book, Star, ExternalLink, GitFork, X, Code2, Globe, Lock } from 'lucide-react';
 import { useGithub } from '../hooks/useGithub';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -273,7 +274,7 @@ export function Projects() {
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="min-h-screen py-20 px-6 lg:px-16 relative z-10"
+      className="min-h-screen py-16 sm:py-20 px-4 sm:px-6 lg:px-16 relative z-10"
     >
       <div className="max-w-6xl mx-auto">
 
@@ -442,12 +443,12 @@ export function Projects() {
 
       {/* ── Project Detail Modal ── */}
       <AnimatePresence>
-        {selectedProject && (
+        {selectedProject && createPortal(
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 z-100 flex items-center justify-center p-2 sm:p-4 md:p-6"
             // Accessible modal
             role="dialog"
             aria-modal="true"
@@ -471,13 +472,13 @@ export function Projects() {
               <button
                 onClick={() => setSelectedProject(null)}
                 aria-label="Fermer les détails du projet"
-                className="absolute top-4 right-4 z-10 p-2 bg-black/50 hover:bg-teal-500/20 text-gray-400 hover:text-teal-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-teal-500/30 focus-visible:outline-2 focus-visible:outline-teal-400"
+                className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-teal-500/20 text-gray-400 hover:text-teal-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-teal-500/30 focus-visible:outline-2 focus-visible:outline-teal-400"
               >
                 <X className="w-5 h-5" />
               </button>
 
               {/* Hero image */}
-              <div className="w-full h-48 sm:h-64 relative overflow-hidden shrink-0">
+              <div className="w-full h-40 sm:h-48 md:h-64 relative overflow-hidden shrink-0">
                 <div
                   className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] to-transparent z-10"
                   aria-hidden="true"
@@ -576,7 +577,8 @@ export function Projects() {
                 </div>
               </div>
             </motion.div>
-          </motion.div>
+          </motion.div>,
+          document.body
         )}
       </AnimatePresence>
     </section>

@@ -1,10 +1,11 @@
-import { useRef, Suspense, useEffect, useState, useMemo } from 'react';
+import { useRef, Suspense, useEffect, useState, useMemo, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useGLTF, useAnimations, Trail } from '@react-three/drei';
+import { useGLTF, useAnimations, Trail, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { Volume2, VolumeX, Bot, X, Mic, MicOff, Play, Footprints, Zap, ChevronsUp, Hand, RotateCcw } from 'lucide-react';
 import { useRobotAudio } from '../hooks/useRobotAudio';
+import { useRobotSpeech } from '../hooks/useRobotSpeech';
 
 declare global {
   interface Window {
@@ -487,7 +488,7 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
 
     // Appliquer l'abaissement des bras uniquement en Idle, avec un lerp doux
     // pour éviter le saut visuel lors des transitions depuis Walk/Run
-    if (curAnim.current === 'Idle') {
+    if (curAnim.current === 'Idle' && scenario.motion !== 'stretch_arms') {
       const boneSpeed = 0.06; // Vitesse de transition douce (évite le T-pose soudain)
       if (armBones.leftUpperArm) {
           const bone = armBones.leftUpperArm as THREE.Bone;
@@ -599,6 +600,43 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
           });
           break;
         }
+        case 'stretch_arms': {
+          g.position.z = lerp(g.position.z, 0, 0.05);
+          g.rotation.x = lerp(g.rotation.x, -0.1, 0.05);
+          // Bras tendus en avant façon zombie / t-pose avant
+          if (armBones.leftUpperArm) {
+             (armBones.leftUpperArm as THREE.Bone).rotation.z = lerp((armBones.leftUpperArm as THREE.Bone).rotation.z, 1.5, 0.1);
+             (armBones.leftUpperArm as THREE.Bone).rotation.x = lerp((armBones.leftUpperArm as THREE.Bone).rotation.x, -1.0, 0.1);
+          }
+          if (armBones.rightUpperArm) {
+             (armBones.rightUpperArm as THREE.Bone).rotation.z = lerp((armBones.rightUpperArm as THREE.Bone).rotation.z, -1.5, 0.1);
+             (armBones.rightUpperArm as THREE.Bone).rotation.x = lerp((armBones.rightUpperArm as THREE.Bone).rotation.x, -1.0, 0.1);
+          }
+          break;
+        }
+        case 'lift_leg': {
+          g.position.y = lerp(g.position.y, tgtY.current + 0.3, 0.1);
+          g.rotation.x = lerp(g.rotation.x, -0.2, 0.05);
+          // Rotation du robot complet pour faire levier
+          g.rotation.z = lerp(g.rotation.z, -0.2, 0.05);
+          
+          // Lever une jambe (on cible l'os de la jambe gauche s'il existe)
+          let leftLeg: any = null;
+          let leftKnee: any = null;
+          clone.traverse((obj) => {
+             if (obj.name === 'UpperLeg.L') leftLeg = obj;
+             if (obj.name === 'LowerLeg.L') leftKnee = obj;
+          });
+          
+          if (leftLeg) {
+             leftLeg.rotation.x = lerp(leftLeg.rotation.x, -1.5, 0.1);
+             leftLeg.rotation.z = lerp(leftLeg.rotation.z, 0.2, 0.1);
+          }
+          if (leftKnee) {
+             leftKnee.rotation.x = lerp(leftKnee.rotation.x, 1.5, 0.1);
+          }
+          break;
+        }
         case 'transmit': {
           g.position.z = lerp(g.position.z, 1, 0.05);
           g.position.y = lerp(g.position.y, tgtY.current + 0.5 + Math.sin(t * 2) * 0.1, 0.05);
@@ -611,7 +649,7 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
         }
       }
       
-      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump'].includes(scenario.motion)) {
+      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump', 'stretch_arms', 'lift_leg'].includes(scenario.motion)) {
          g.position.z = lerp(g.position.z, 0, 0.05);
       }
     }
@@ -640,6 +678,14 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
           castShadow 
           target={scannerTarget}
         />
+        
+        {/* Effet visuel "Aura de puissance" selon le scénario */}
+        {['combat_dance', 'jump', 'dash'].includes(scenario.motion || '') && (
+          <Sparkles count={150} scale={2} size={4} speed={2} opacity={0.6} color="#ff7b00" position={[0, 1, 0]} />
+        )}
+        {['stretch_arms', 'lift_leg', 'transmit'].includes(scenario.motion || '') && (
+          <Sparkles count={50} scale={1.5} size={2} speed={0.5} opacity={0.8} color="#00f0ff" position={[0, 1.5, 0]} />
+        )}
 
         {/* Trail effect */}
         { (scenario.motion === 'dash' || scenario.motion === 'gravity_defy' || scenario.motion === 'combat_dance') && (
@@ -680,34 +726,62 @@ function useActiveSection() {
 }
 
 // --- Logique de traitement des commandes (partagée voix + texte) ---
-function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string } {
+export type ChatMessage = { sender: 'USER' | 'ROBOT'; text: string; id: number };
+
+function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string; intent: string } {
   const command = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (command.match(/(marche|marcher|avance|avancer)/)) {
-    return { anim: 'Walk', motion: null, feedback: 'OK_Marche' };
-  } else if (command.match(/(cours|courir|vite|sprint)/)) {
-    return { anim: 'Run', motion: null, feedback: 'OK_Course' };
+  
+  if (command.match(/(marche|marcher|avance|avancer|viens|approche)/)) {
+    return { anim: 'Walk', motion: null, feedback: 'OK_Marche', intent: 'MOVE' };
+  } else if (command.match(/(cours|courir|vite|sprint|dash)/)) {
+    return { anim: 'Run', motion: 'dash', feedback: 'OK_Course', intent: 'MOVE' };
   } else if (command.match(/(saute|sauter|bond|bondir|vol|envole)/)) {
-    return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut' };
-  } else if (command.match(/(arrete|stop|pause|immobile|halte)/)) {
-    return { anim: 'Idle', motion: null, feedback: 'OK_Arret' };
+    return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut', intent: 'JUMP' };
+  } else if (command.match(/(arrete|stop|pause|immobile|halte|reste la)/)) {
+    return { anim: 'Idle', motion: null, feedback: 'OK_Arret', intent: 'STOP' };
+  } else if (command.match(/(danse|fete|celebre|tourne|pirouette)/)) {
+    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
+  } else if (command.match(/(inspecte|cherche|regarde|scan|analyse)/)) {
+    return { anim: 'Walk', motion: 'inspect', feedback: 'OK_Inspect', intent: 'INSPECT' };
+  } else if (command.match(/(bonjour|salut|coucou|yo)/)) {
+    return { anim: 'Idle', motion: 'transmit', feedback: 'OK_Bonjour', intent: 'GREETING' };
+  } else if (command.match(/(cache|assis|discretion|furtif)/)) {
+    return { anim: 'Walk', motion: 'sit_stealth', feedback: 'OK_Cache', intent: 'MOVE' };
+  } else if (command.match(/(bras|tendre|etire|allonge|tend les bras)/)) {
+    return { anim: 'Idle', motion: 'stretch_arms', feedback: 'OK_Bras', intent: 'STRETCH_ARMS' };
+  } else if (command.match(/(jambe|leve|pied|flamingo|gauche)/)) {
+    return { anim: 'Idle', motion: 'lift_leg', feedback: 'OK_Jambe', intent: 'LIFT_LEG' };
+  } else if (command.match(/(combat|demo|demonstration|montre|style)/)) {
+    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
   } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
-    return { anim: null, motion: null, feedback: 'OK_Normal' };
+    return { anim: null, motion: null, feedback: 'OK_Normal', intent: 'STOP' };
   }
-  return { anim: null, motion: null, feedback: 'UNKNOWN' };
+  return { anim: null, motion: null, feedback: 'UNKNOWN', intent: 'UNKNOWN' };
 }
 
+function parseMultipleCommands(raw: string) {
+  // Découper la phrase sur les mots de liaison (puis, ensuite, et, apres)
+  const parts = raw.split(/\b(?:puis|ensuite|et|apres|après)\b/i);
+  const cmds = [];
+  for (const part of parts) {
+    if (!part.trim()) continue;
+    const parsed = parseCommand(part);
+    if (parsed.intent !== 'UNKNOWN') {
+      cmds.push(parsed);
+    }
+  }
+  // Si aucune commande valide n'est trouvée, on retourne la phrase entière au parseur
+  if (cmds.length === 0) return [parseCommand(raw)];
+  return cmds;
+}
 
-function useVoiceCommands() {
-  const [voiceAnim, setVoiceAnim] = useState<string | null>(null);
-  const [voiceMotion, setVoiceMotion] = useState<string | null>(null);
+function useVoiceCommands(onCommand: (cmd: string) => void) {
   const [isListening, setIsListening] = useState(false);
-  const [lastTranscript, setLastTranscript] = useState("");
   const [commandFeedback, setCommandFeedback] = useState("");
   
   const recognitionRef = useRef<any>(null);
   const shouldListenRef = useRef(false);
   const feedbackTimeout = useRef<number | null>(null);
-  const jumpTimeout = useRef<number | null>(null);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -729,48 +803,29 @@ function useVoiceCommands() {
     recognition.onresult = (event: any) => {
       const lastResult = event.results[event.results.length - 1];
       const raw = lastResult[0].transcript.trim().toLowerCase();
-      const { anim, motion, feedback } = parseCommand(raw);
-
-      setLastTranscript(raw);
-      setCommandFeedback(feedback);
-
-      if (feedback === 'OK_Saut') {
-        setVoiceAnim('Run');
-        setVoiceMotion('jump');
-        if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
-        jumpTimeout.current = window.setTimeout(() => {
-          setVoiceMotion(null);
-          setVoiceAnim('Idle');
-        }, 1500);
-      } else {
-        setVoiceAnim(anim);
-        setVoiceMotion(motion);
-      }
+      
+      setCommandFeedback('OK_Marche'); // Feedback temporaire visuel
+      onCommand(raw);
 
       if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
       feedbackTimeout.current = window.setTimeout(() => {
-        setLastTranscript('');
         setCommandFeedback('WAITING');
       }, 4000);
     };
 
     recognition.onerror = (event: any) => {
-      console.warn('Voice error:', event.error);
       if (event.error === 'not-allowed') {
         shouldListenRef.current = false;
         setIsListening(false);
         setCommandFeedback('ERROR_NOTALLOWED');
       }
-      // 'no-speech' est normal, on laisse onend relancer
     };
 
     recognition.onend = () => {
       setIsListening(false);
-      // Relance automatiquement si c'était censé écouter
       if (shouldListenRef.current) {
         try { recognition.start(); } catch(e) {}
       } else {
-        setLastTranscript("");
         setCommandFeedback("");
       }
     };
@@ -780,10 +835,9 @@ function useVoiceCommands() {
     return () => {
       shouldListenRef.current = false;
       recognition.stop();
-      if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
       if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
     };
-  }, []);
+  }, [onCommand]);
 
   const toggleVoice = () => {
     if (isListening) {
@@ -799,37 +853,15 @@ function useVoiceCommands() {
     }
   };
 
-  return { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback };
+  return { isListening, toggleVoice, commandFeedback };
 }
 
 // --- Hook pour les commandes texte ---
-function useTextCommand() {
+function useTextCommand(onCommand: (cmd: string) => void) {
   const [textInput, setTextInput] = useState('');
-  const [textAnim, setTextAnim] = useState<string | null>(null);
-  const [textMotion, setTextMotion] = useState<string | null>(null);
-  const [textFeedback, setTextFeedback] = useState('');
-  const jumpTimeout = useRef<number | null>(null);
-  const feedbackTimeout = useRef<number | null>(null);
 
   const submitCommand = (cmd: string) => {
-    const { anim, motion, feedback } = parseCommand(cmd);
-    setTextFeedback(feedback);
-
-    if (feedback === 'OK_Saut') {
-      setTextAnim('Run');
-      setTextMotion('jump');
-      if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
-      jumpTimeout.current = window.setTimeout(() => {
-        setTextMotion(null);
-        setTextAnim('Idle');
-      }, 1500);
-    } else {
-      setTextAnim(anim);
-      setTextMotion(motion);
-    }
-
-    if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
-    feedbackTimeout.current = window.setTimeout(() => setTextFeedback(''), 3000);
+    onCommand(cmd);
     setTextInput('');
   };
 
@@ -839,25 +871,73 @@ function useTextCommand() {
     }
   };
 
-  useEffect(() => () => {
-    if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
-    if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
-  }, []);
-
-  return { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand };
+  return { textInput, setTextInput, handleKeyDown, submitCommand };
 }
 
 
 export function SpatialAnomaly() {
   const section = useActiveSection();
-  const { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback } = useVoiceCommands();
-  const { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand } = useTextCommand();
+  const { speak } = useRobotSpeech();
+  
+  const [chatLog, setChatLog] = useState<ChatMessage[]>([]);
+  
+  const addLog = useCallback((sender: 'USER' | 'ROBOT', text: string) => {
+    setChatLog(prev => [...prev, { sender, text, id: Date.now() + Math.random() }]);
+  }, []);
+
+  // -- Queue des commandes
+  const [commandQueue, setCommandQueue] = useState<any[]>([]);
+  const [activeAnim, setActiveAnim] = useState<string | null>(null);
+  const [activeMotion, setActiveMotion] = useState<string | null>(null);
+
+  const handleCommand = useCallback((raw: string) => {
+    addLog('USER', raw);
+    const cmds = parseMultipleCommands(raw);
+    
+    // Si la file était vide, on déclenche de suite, sinon on ajoute à la suite
+    setCommandQueue(prev => [...prev, ...cmds]);
+  }, [addLog]);
+
+  useEffect(() => {
+    if (commandQueue.length > 0) {
+      const currentCmd = commandQueue[0];
+      
+      setActiveAnim(currentCmd.anim);
+      setActiveMotion(currentCmd.motion);
+      
+      const spokenResponse = speak(currentCmd.intent);
+      if (spokenResponse) {
+        addLog('ROBOT', spokenResponse);
+      } else {
+        addLog('ROBOT', currentCmd.intent === 'UNKNOWN' ? "Je ne comprends pas cette requête." : "Action confirmée.");
+      }
+
+      // Durée dynamique en fonction de l'action
+      let duration = 3000;
+      if (currentCmd.feedback === 'OK_Saut') duration = 1500;
+      else if (currentCmd.feedback === 'OK_Danse') duration = 4000;
+      else if (currentCmd.feedback === 'OK_Bras' || currentCmd.feedback === 'OK_Jambe') duration = 3000;
+      else if (currentCmd.feedback === 'OK_Marche' || currentCmd.feedback === 'OK_Course') duration = 2500;
+
+      const timer = window.setTimeout(() => {
+        setCommandQueue(prev => prev.slice(1));
+      }, duration);
+
+      return () => clearTimeout(timer);
+    } else {
+      setActiveAnim(null);
+      setActiveMotion(null);
+    }
+  }, [commandQueue, speak, addLog]);
+
+  const { isListening, toggleVoice, commandFeedback } = useVoiceCommands(handleCommand);
+  const { textInput, setTextInput, handleKeyDown, submitCommand } = useTextCommand(handleCommand);
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
   
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
 
-  // Priorité : voix > texte > section du site
+  // Priorité : activeAnim (queue) > section du site
   const scenario = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     const updated = { ...baseScenario };
@@ -865,15 +945,13 @@ export function SpatialAnomaly() {
     // On mobile, center the robot
     if (isMobile) {
       updated.x = 0;
-      updated.y = -1.2; // Move up a bit on mobile to be more visible
+      updated.y = -1.2; 
     }
 
-    const activeAnim = voiceAnim ?? textAnim;
-    const activeMotion = voiceMotion ?? textMotion;
     if (activeAnim) updated.anim = activeAnim;
     if (activeMotion) updated.motion = activeMotion;
     return updated as Scenario;
-  }, [baseScenario, voiceAnim, voiceMotion, textAnim, textMotion]);
+  }, [baseScenario, activeAnim, activeMotion]);
 
   return (
     <div
@@ -885,7 +963,7 @@ export function SpatialAnomaly() {
         <button
           onClick={() => setIsCtrlOpen(true)}
           aria-label="Ouvrir le panneau de contrôle du robot"
-          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-3 px-4 py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
+          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-2 md:gap-3 px-3 md:px-4 py-1.5 md:py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
           style={{
             background: 'linear-gradient(135deg, rgba(5,15,25,0.9) 0%, rgba(0,40,60,0.85) 100%)',
             border: '1px solid rgba(0,240,255,0.4)',
@@ -902,7 +980,7 @@ export function SpatialAnomaly() {
           }}
         >
           {/* Icône Robot avec halo animé */}
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
+          <div className="relative flex items-center justify-center w-8 h-8 md:w-8 md:h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
             <Bot className="w-4 h-4" />
             {isListening && (
               <>
@@ -912,9 +990,9 @@ export function SpatialAnomaly() {
             )}
           </div>
 
-          <div className="flex flex-col text-left font-mono">
+          <div className="hidden sm:flex flex-col text-left font-mono">
             <span className="text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
-              CTRL ROBOT
+              CTRL OUSMANE
             </span>
             <span className="text-[8px] text-gray-400 tracking-wider">
               {isListening ? 'MICRO ACTIF · EN ÉCOUTE' : 'CLIQUEZ POUR CONTRÔLER'}
@@ -922,9 +1000,9 @@ export function SpatialAnomaly() {
           </div>
 
           {/* Indicateur de statut en ligne */}
-          <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-white/10">
+          <div className="flex items-center gap-1.5 ml-0.5 md:ml-1 pl-1.5 md:pl-2 border-l border-white/10">
             <div
-              className="w-2 h-2 rounded-full"
+              className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full"
               style={{
                 background: isListening ? '#00ff88' : '#00f0ff',
                 boxShadow: isListening ? '0 0 8px #00ff88' : '0 0 6px #00f0ff',
@@ -935,8 +1013,7 @@ export function SpatialAnomaly() {
         </button>
       ) : (
         <div
-          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all"
-          style={{ width: 'min(240px, 48vw)' }}
+          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-65 max-w-70 md:max-w-75"
         >
           {/* Carte principale */}
           <div
@@ -972,7 +1049,7 @@ export function SpatialAnomaly() {
                 <span style={{
                   fontFamily: 'monospace', fontSize: '9px', fontWeight: '700',
                   letterSpacing: '2px', color: '#00f0ff', textTransform: 'uppercase',
-                }}>ROBOT CTRL</span>
+                }}>OUSMANE CTRL</span>
               </div>
               {/* Indicateur de statut + Bouton Fermer */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1063,40 +1140,48 @@ export function SpatialAnomaly() {
                 </div>
               </button>
 
-              {/* Feedback voix (accordéon) */}
-              <div style={{
-                maxHeight: isListening ? '80px' : '0px',
-                opacity: isListening ? 1 : 0,
-                overflow: 'hidden',
-                transition: 'all 0.4s ease',
-                marginTop: isListening ? '8px' : '0',
+              {/* Terminal / Chat Log */}
+              <div 
+                ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }}
+                style={{
+                height: '100px',
+                background: 'rgba(0,0,0,0.5)',
+                border: '1px solid rgba(0,240,255,0.15)',
+                borderRadius: '7px',
+                marginTop: '8px',
+                padding: '8px',
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+                boxShadow: 'inset 0 0 10px rgba(0,0,0,0.8)',
               }}>
-                <div style={{
-                  padding: '8px 10px',
-                  background: 'rgba(0,240,255,0.04)',
-                  border: '1px solid rgba(0,240,255,0.15)',
-                  borderRadius: '7px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '5px' }}>
-                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#ff0055', animation: 'pulse 1s infinite' }} />
-                    <span style={{ fontFamily: 'monospace', fontSize: '8px', color: 'rgba(255,255,255,0.4)', letterSpacing: '1.5px' }}>EN ÉCOUTE</span>
+                {chatLog.length === 0 ? (
+                  <div style={{ fontFamily: 'monospace', fontSize: '9px', color: 'rgba(255,255,255,0.3)', textAlign: 'center', marginTop: '30px' }}>
+                    Aucune communication.
                   </div>
-                  <div style={{ fontFamily: 'monospace', fontSize: '10px', color: lastTranscript ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.25)', fontStyle: lastTranscript ? 'italic' : 'normal', marginBottom: '3px', paddingLeft: lastTranscript ? '6px' : '0', borderLeft: lastTranscript ? '2px solid #00f0ff' : 'none' }}>
-                    {lastTranscript ? `"${lastTranscript}"` : 'Dites : marche, cours, saute...'}
-                  </div>
-                  {commandFeedback && commandFeedback !== '' && (
-                    <div style={{ fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: commandFeedback.startsWith('OK') ? '#00f0ff' : commandFeedback.startsWith('ERROR') ? '#ff4444' : '#ffb703' }}>
-                      {commandFeedback === 'WAITING' && '· · · EN ATTENTE'}
-                      {commandFeedback === 'OK_Marche' && '✓ MARCHE'}
-                      {commandFeedback === 'OK_Course' && '✓ COURSE'}
-                      {commandFeedback === 'OK_Saut' && '↑ SAUT !'}
-                      {commandFeedback === 'OK_Arret' && '■ ARRÊT'}
-                      {commandFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
-                      {commandFeedback === 'UNKNOWN' && '? INCONNU'}
-                      {commandFeedback === 'ERROR_NOTALLOWED' && '✗ MICRO REFUSÉ'}
+                ) : (
+                  chatLog.map((log) => (
+                    <div key={log.id} style={{
+                      fontFamily: 'monospace',
+                      fontSize: '9px',
+                      color: log.sender === 'USER' ? '#fff' : '#00f0ff',
+                      paddingLeft: log.sender === 'ROBOT' ? '8px' : '0',
+                      borderLeft: log.sender === 'ROBOT' ? '2px solid rgba(0,240,255,0.5)' : 'none',
+                      opacity: 0.9,
+                    }}>
+                      <span style={{ opacity: 0.5 }}>[{log.sender === 'ROBOT' ? 'OUSMANE' : log.sender}]</span> {log.text}
                     </div>
-                  )}
-                </div>
+                  ))
+                )}
+                
+                {/* Indicateur de saisie/voix en cours */}
+                {isListening && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', paddingLeft: '8px', borderLeft: '2px solid #ff0055' }}>
+                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#ff0055', animation: 'pulse 1s infinite' }} />
+                    <span style={{ fontFamily: 'monospace', fontSize: '8px', color: 'rgba(255,255,255,0.4)' }}>EN ÉCOUTE...</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1183,24 +1268,14 @@ export function SpatialAnomaly() {
                 ))}
               </div>
 
-              {/* Feedback texte */}
-              {textFeedback && (
-                <div style={{ marginTop: '7px', fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: textFeedback.startsWith('OK') ? '#00f0ff' : '#ffb703', letterSpacing: '1px' }}>
-                  {textFeedback === 'OK_Marche' && '✓ MARCHE'}
-                  {textFeedback === 'OK_Course' && '✓ COURSE'}
-                  {textFeedback === 'OK_Saut' && '↑ SAUT !'}
-                  {textFeedback === 'OK_Arret' && '■ ARRÊT'}
-                  {textFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
-                  {textFeedback === 'UNKNOWN' && '? COMMANDE INCONNUE'}
-                </div>
-              )}
+              {/* Le feedback texte a été remplacé par le terminal commun au-dessus */}
             </div>
 
           </div>
 
           {/* Barre de bas */}
           <div style={{ padding: '6px 14px', borderTop: '1px solid rgba(0,240,255,0.06)', background: 'rgba(0,0,0,0.3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(255,255,255,0.15)', letterSpacing: '1px' }}>ROBOT v2.0</span>
+            <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(255,255,255,0.15)', letterSpacing: '1px' }}>OUSMANE v2.0</span>
             <button
               onClick={audio.setIsMuted}
               style={{

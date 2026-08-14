@@ -275,124 +275,127 @@ export function Blogs() {
       </div>
 
       {/* ── Blog Detail Modal ── */}
-      <AnimatePresence>
-        {selectedBlog && createPortal(
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
-            style={{ zIndex: 9999, pointerEvents: 'auto' }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`blog-modal-title-${selectedBlog.id}`}
-          >
-            {/* Backdrop */}
-            <div
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-              onClick={() => setSelectedBlog(null)}
-              aria-hidden="true"
-            />
-
+      {createPortal(
+        <AnimatePresence>
+          {selectedBlog && (
             <motion.div
-              initial={{ y: 50, scale: 0.95, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1 }}
-              exit={{ y: 20, scale: 0.95, opacity: 0 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-3xl max-h-[90vh] overflow-hidden bg-[#0a0a0a] border border-orange-500/30 rounded-2xl shadow-[0_0_50px_rgba(249,115,22,0.1)] flex flex-col"
+              key="blog-modal"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
+              style={{ zIndex: 9999, pointerEvents: 'auto' }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`blog-modal-title-${selectedBlog.id}`}
             >
-              {/* Close Button */}
-              <button
-                ref={closeButtonRef}
+              {/* Backdrop */}
+              <div
+                className="absolute inset-0 bg-black/80 backdrop-blur-sm"
                 onClick={() => setSelectedBlog(null)}
-                aria-label="Fermer l'article"
-                className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-orange-500/20 text-gray-400 hover:text-orange-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-orange-500/30 focus-visible:outline-2 focus-visible:outline-orange-400"
+                aria-hidden="true"
+              />
+
+              <motion.div
+                initial={{ y: 50, scale: 0.95, opacity: 0 }}
+                animate={{ y: 0, scale: 1, opacity: 1 }}
+                exit={{ y: 20, scale: 0.95, opacity: 0 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                className="relative w-full max-w-3xl max-h-[90vh] overflow-hidden bg-[#0a0a0a] border border-orange-500/30 rounded-2xl shadow-[0_0_50px_rgba(249,115,22,0.1)] flex flex-col"
               >
-                <X className="w-5 h-5" />
-              </button>
+                {/* Close Button */}
+                <button
+                  ref={closeButtonRef}
+                  onClick={() => setSelectedBlog(null)}
+                  aria-label="Fermer l'article"
+                  className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-orange-500/20 text-gray-400 hover:text-orange-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-orange-500/30 focus-visible:outline-2 focus-visible:outline-orange-400"
+                >
+                  <X className="w-5 h-5" />
+                </button>
 
-              {/* Hero image */}
-              <div className="w-full h-40 sm:h-56 relative overflow-hidden shrink-0">
-                <div
-                  className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] to-transparent z-10"
-                  aria-hidden="true"
-                />
-                <img
-                  src={selectedBlog.image}
-                  alt={`Image de couverture pour : ${selectedBlog.title}`}
-                  className="w-full h-full object-cover opacity-50"
-                  loading="lazy"
-                />
-                <div className="absolute bottom-6 left-6 sm:left-10 z-20">
-                  <div className="flex items-center gap-4 text-xs text-gray-400 font-mono mb-3">
-                    <span className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
-                      <time dateTime={selectedBlog.date}>{selectedBlog.date}</time>
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
-                      {selectedBlog.readTime}
-                    </span>
-                  </div>
-                  <h3
-                    id={`blog-modal-title-${selectedBlog.id}`}
-                    className="text-2xl sm:text-3xl font-bold text-white drop-shadow-lg leading-tight"
-                  >
-                    {selectedBlog.title}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Content */}
-              <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-orange-500/20">
-                <div className="space-y-4">
-                  {selectedBlog.content.split('\n\n').map((paragraph, idx) => {
-                    if (paragraph.startsWith('## ')) {
-                      return (
-                        <h4 key={idx} className="text-base sm:text-lg font-bold text-orange-400 font-mono mt-6 mb-2 flex items-center gap-2 border-b border-orange-500/20 pb-1">
-                          {paragraph.replace(/^##\s+/, '')}
-                        </h4>
-                      );
-                    }
-                    if (paragraph.startsWith('💡 ') || paragraph.startsWith('✅ ')) {
-                      return (
-                        <div key={idx} className="p-4 rounded-lg bg-orange-500/10 border-l-4 border-orange-500 text-orange-100 text-sm sm:text-base my-4 font-sans shadow-md">
-                          {paragraph}
-                        </div>
-                      );
-                    }
-                    return (
-                      <p key={idx} className="text-gray-300 leading-relaxed text-sm sm:text-base">
-                        {paragraph}
-                      </p>
-                    );
-                  })}
-                </div>
-
-                {/* Tags */}
-                <div className="mt-10 pt-6 border-t border-orange-500/10">
-                  <h4 className="text-sm font-bold text-gray-400 mb-4 uppercase tracking-widest flex items-center gap-2">
-                    <Tag className="w-4 h-4" aria-hidden="true" />
-                    Tags
-                  </h4>
-                  <div className="flex flex-wrap gap-2" role="list" aria-label="Tags de l'article">
-                    {selectedBlog.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        role="listitem"
-                        className="px-3 py-1.5 text-xs font-mono rounded bg-orange-500/5 border border-orange-500/20 text-orange-200"
-                      >
-                        {tag}
+                {/* Hero image */}
+                <div className="w-full h-40 sm:h-56 relative overflow-hidden shrink-0">
+                  <div
+                    className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] to-transparent z-10"
+                    aria-hidden="true"
+                  />
+                  <img
+                    src={selectedBlog.image}
+                    alt={`Image de couverture pour : ${selectedBlog.title}`}
+                    className="w-full h-full object-cover opacity-50"
+                    loading="lazy"
+                  />
+                  <div className="absolute bottom-6 left-6 sm:left-10 z-20">
+                    <div className="flex items-center gap-4 text-xs text-gray-400 font-mono mb-3">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
+                        <time dateTime={selectedBlog.date}>{selectedBlog.date}</time>
                       </span>
-                    ))}
+                      <span className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
+                        {selectedBlog.readTime}
+                      </span>
+                    </div>
+                    <h3
+                      id={`blog-modal-title-${selectedBlog.id}`}
+                      className="text-2xl sm:text-3xl font-bold text-white drop-shadow-lg leading-tight"
+                    >
+                      {selectedBlog.title}
+                    </h3>
                   </div>
                 </div>
-              </div>
+
+                {/* Content */}
+                <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-orange-500/20">
+                  <div className="space-y-4">
+                    {selectedBlog.content.split('\n\n').map((paragraph, idx) => {
+                      if (paragraph.startsWith('## ')) {
+                        return (
+                          <h4 key={idx} className="text-base sm:text-lg font-bold text-orange-400 font-mono mt-6 mb-2 flex items-center gap-2 border-b border-orange-500/20 pb-1">
+                            {paragraph.replace(/^##\s+/, '')}
+                          </h4>
+                        );
+                      }
+                      if (paragraph.startsWith('💡 ') || paragraph.startsWith('✅ ')) {
+                        return (
+                          <div key={idx} className="p-4 rounded-lg bg-orange-500/10 border-l-4 border-orange-500 text-orange-100 text-sm sm:text-base my-4 font-sans shadow-md">
+                            {paragraph}
+                          </div>
+                        );
+                      }
+                      return (
+                        <p key={idx} className="text-gray-300 leading-relaxed text-sm sm:text-base">
+                          {paragraph}
+                        </p>
+                      );
+                    })}
+                  </div>
+
+                  {/* Tags */}
+                  <div className="mt-10 pt-6 border-t border-orange-500/10">
+                    <h4 className="text-sm font-bold text-gray-400 mb-4 uppercase tracking-widest flex items-center gap-2">
+                      <Tag className="w-4 h-4" aria-hidden="true" />
+                      Tags
+                    </h4>
+                    <div className="flex flex-wrap gap-2" role="list" aria-label="Tags de l'article">
+                      {selectedBlog.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          role="listitem"
+                          className="px-3 py-1.5 text-xs font-mono rounded bg-orange-500/5 border border-orange-500/20 text-orange-200"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>,
-          document.body
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </section>
   );
 }

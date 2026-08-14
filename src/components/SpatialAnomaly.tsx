@@ -930,7 +930,7 @@ export function SpatialAnomaly() {
     }
   }, [commandQueue, speak, addLog]);
 
-  const { isListening, toggleVoice, commandFeedback } = useVoiceCommands(handleCommand);
+  const { isListening, toggleVoice } = useVoiceCommands(handleCommand);
   const { textInput, setTextInput, handleKeyDown, submitCommand } = useTextCommand(handleCommand);
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);

@@ -402,8 +402,6 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     // ═══ FIN SYNC AUDIO v3 ══════════════════════════════════════════════════
 
     // --- INTERACTIVITÉ INTUITIVE (Regarde la souris) ---
-    const mouseX = (state.pointer.x * state.viewport.width) / 2;
-    const mouseY = (state.pointer.y * state.viewport.height) / 2;
     
     let lookTargetX = scenario.rotY;
     let lookTargetY = 0;

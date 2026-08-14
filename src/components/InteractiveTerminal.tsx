@@ -173,23 +173,22 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
   }, [isOpen, currentSessionId]);
 
   // -- Gestion du clavier virtuel mobile (visualViewport API)
-  // Quand le clavier s'ouvre, on remonte le chat pour le garder visible
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  // On track la hauteur réelle disponible pour éviter que le clavier cache le champ de saisie.
+  const [availableHeight, setAvailableHeight] = useState<number | null>(null);
   useEffect(() => {
     if (!isOpen) return;
     const vv = window.visualViewport;
     if (!vv) return;
     const onResize = () => {
-      const windowHeight = window.innerHeight;
-      const viewportHeight = vv.height;
-      const offset = Math.max(0, windowHeight - viewportHeight - (windowHeight - vv.offsetTop - vv.height));
-      setKeyboardOffset(offset);
+      // vv.height = hauteur visible au-dessus du clavier
+      setAvailableHeight(vv.height);
     };
+    // Init
+    onResize();
     vv.addEventListener('resize', onResize);
-    vv.addEventListener('scroll', onResize);
     return () => {
       vv.removeEventListener('resize', onResize);
-      vv.removeEventListener('scroll', onResize);
+      setAvailableHeight(null);
     };
   }, [isOpen]);
 
@@ -295,15 +294,21 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
 
   if (!isOpen) return null;
 
+  // Calcul de la hauteur du modal : s'adapte à l'espace disponible (au-dessus du clavier)
+  const modalHeight = availableHeight
+    ? `min(680px, ${availableHeight}px)`
+    : 'min(680px, 95dvh)';
+
   const modalContent = (
     <AnimatePresence>
       <motion.div
         key="terminal-overlay"
         className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center"
-        style={{ 
-          padding: keyboardOffset > 0 ? `0 0 ${keyboardOffset}px 0` : '0 1rem 1rem 1rem',
-          background: 'rgba(0,0,0,0.7)',
-          backdropFilter: 'blur(8px)'
+        style={{
+          // Pas de padding bottom sur mobile: le modal colle au bas de l'espace visible
+          padding: '0',
+          background: 'rgba(0,0,0,0.75)',
+          backdropFilter: 'blur(6px)'
         }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -311,13 +316,13 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <motion.div
-          className="w-full sm:max-w-4xl flex flex-row relative overflow-hidden"
+          className="w-full sm:max-w-4xl sm:mx-4 flex flex-row relative overflow-hidden"
           style={{
-            height: 'min(680px, 95dvh)',
+            height: modalHeight,
             background: 'rgba(8, 8, 12, 0.97)',
             border: '1px solid rgba(0,240,255,0.2)',
-            borderRadius: '14px',
-            boxShadow: '0 0 80px rgba(0,240,255,0.08), 0 30px 60px rgba(0,0,0,0.6)',
+            borderRadius: '14px 14px 0 0',  // Coins ronds seulement en haut sur mobile
+            boxShadow: '0 0 80px rgba(0,240,255,0.08), 0 -4px 30px rgba(0,0,0,0.4)',
           }}
           initial={{ opacity: 0, y: 40, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

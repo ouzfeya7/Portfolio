@@ -15,7 +15,6 @@ import { CustomCursor } from './components/CustomCursor';
 import { ParticleNetwork } from './components/ParticleNetwork';
 import { Scene3D } from './components/Scene3D';
 import { Section3D } from './components/Section3D';
-import { MobileScrollbar } from './components/MobileScrollbar';
 
 // ── Lazy-load the heavy 3D robot only on desktop
 // This avoids loading Three.js robot model (~464KB) on mobile devices
@@ -72,9 +71,6 @@ function App() {
     >
       {/* ── Custom cursor (desktop only, respects reduced motion) ── */}
       <CustomCursor />
-
-      {/* ── Custom mobile scrollbar (iOS Safari ignores CSS ::-webkit-scrollbar) ── */}
-      <MobileScrollbar />
 
       {/* ── Background 3D scene (stars, shooting stars) ── */}
       <Scene3D />

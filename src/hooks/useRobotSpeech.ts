@@ -28,9 +28,19 @@ const RESPONSES = {
     "Capteurs visuels au maximum."
   ],
   STOP: [
-    "Arrêt immédiat des moteurs.",
-    "Position maintenue.",
-    "En attente de nouvelles instructions."
+    "Systèmes en pause. J'attends vos instructions.",
+    "Arrêt immédiat des protocoles de mouvement.",
+    "Immobile. Prêt à reprendre."
+  ],
+  STRETCH_ARMS: [
+    "Déploiement des membres supérieurs.",
+    "Bras tendus. Prêt pour l'interaction.",
+    "Extension des bras confirmée."
+  ],
+  LIFT_LEG: [
+    "Élévation de l'appendice inférieur gauche.",
+    "Position d'équilibre activée.",
+    "Jambe gauche levée."
   ],
   UNKNOWN: [
     "Commande non reconnue. Veuillez répéter.",

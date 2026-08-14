@@ -488,7 +488,7 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
 
     // Appliquer l'abaissement des bras uniquement en Idle, avec un lerp doux
     // pour éviter le saut visuel lors des transitions depuis Walk/Run
-    if (curAnim.current === 'Idle') {
+    if (curAnim.current === 'Idle' && scenario.motion !== 'stretch_arms') {
       const boneSpeed = 0.06; // Vitesse de transition douce (évite le T-pose soudain)
       if (armBones.leftUpperArm) {
           const bone = armBones.leftUpperArm as THREE.Bone;
@@ -600,6 +600,43 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
           });
           break;
         }
+        case 'stretch_arms': {
+          g.position.z = lerp(g.position.z, 0, 0.05);
+          g.rotation.x = lerp(g.rotation.x, -0.1, 0.05);
+          // Bras tendus en avant façon zombie / t-pose avant
+          if (armBones.leftUpperArm) {
+             (armBones.leftUpperArm as THREE.Bone).rotation.z = lerp((armBones.leftUpperArm as THREE.Bone).rotation.z, 1.5, 0.1);
+             (armBones.leftUpperArm as THREE.Bone).rotation.x = lerp((armBones.leftUpperArm as THREE.Bone).rotation.x, -1.0, 0.1);
+          }
+          if (armBones.rightUpperArm) {
+             (armBones.rightUpperArm as THREE.Bone).rotation.z = lerp((armBones.rightUpperArm as THREE.Bone).rotation.z, -1.5, 0.1);
+             (armBones.rightUpperArm as THREE.Bone).rotation.x = lerp((armBones.rightUpperArm as THREE.Bone).rotation.x, -1.0, 0.1);
+          }
+          break;
+        }
+        case 'lift_leg': {
+          g.position.y = lerp(g.position.y, tgtY.current + 0.3, 0.1);
+          g.rotation.x = lerp(g.rotation.x, -0.2, 0.05);
+          // Rotation du robot complet pour faire levier
+          g.rotation.z = lerp(g.rotation.z, -0.2, 0.05);
+          
+          // Lever une jambe (on cible l'os de la jambe gauche s'il existe)
+          let leftLeg: THREE.Bone | null = null;
+          let leftKnee: THREE.Bone | null = null;
+          clone.traverse((obj) => {
+             if (obj.name === 'UpperLeg.L') leftLeg = obj as THREE.Bone;
+             if (obj.name === 'LowerLeg.L') leftKnee = obj as THREE.Bone;
+          });
+          
+          if (leftLeg) {
+             leftLeg.rotation.x = lerp(leftLeg.rotation.x, -1.5, 0.1);
+             leftLeg.rotation.z = lerp(leftLeg.rotation.z, 0.2, 0.1);
+          }
+          if (leftKnee) {
+             leftKnee.rotation.x = lerp(leftKnee.rotation.x, 1.5, 0.1);
+          }
+          break;
+        }
         case 'transmit': {
           g.position.z = lerp(g.position.z, 1, 0.05);
           g.position.y = lerp(g.position.y, tgtY.current + 0.5 + Math.sin(t * 2) * 0.1, 0.05);
@@ -612,7 +649,7 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
         }
       }
       
-      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump'].includes(scenario.motion)) {
+      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump', 'stretch_arms', 'lift_leg'].includes(scenario.motion)) {
          g.position.z = lerp(g.position.z, 0, 0.05);
       }
     }
@@ -702,6 +739,10 @@ function parseCommand(raw: string): { anim: string | null; motion: string | null
     return { anim: 'Idle', motion: 'transmit', feedback: 'OK_Bonjour', intent: 'GREETING' };
   } else if (command.match(/(cache|assis|discretion|furtif)/)) {
     return { anim: 'Walk', motion: 'sit_stealth', feedback: 'OK_Cache', intent: 'MOVE' };
+  } else if (command.match(/(bras|tendre|etire|allonge|tend les bras)/)) {
+    return { anim: 'Idle', motion: 'stretch_arms', feedback: 'OK_Bras', intent: 'STRETCH_ARMS' };
+  } else if (command.match(/(jambe|leve|pied|flamingo|gauche)/)) {
+    return { anim: 'Idle', motion: 'lift_leg', feedback: 'OK_Jambe', intent: 'LIFT_LEG' };
   } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
     return { anim: null, motion: null, feedback: 'OK_Normal', intent: 'STOP' };
   }

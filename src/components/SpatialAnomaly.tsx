@@ -30,14 +30,15 @@ type Scenario = {
   motion: 'landing' | 'inspect' | 'combat_dance' | 'dash' | 'gravity_defy' | 'sit_stealth' | 'transmit' | 'jump' | string;
 };
 
+// Coordonnées Y remontées pour éviter que les pieds ne soient coupés hors-écran
 const SCENARIOS: Record<string, Scenario> = {
-  hero: { x: 3.5, y: -1.8, rotY: -0.5, anim: 'Idle', motion: 'landing' },
-  about: { x: 0, y: -2.0, rotY: 0, anim: 'Walk', motion: 'inspect' },
-  skills: { x: 0, y: -1.0, rotY: 0, anim: 'Run', motion: 'combat_dance' }, 
-  experience: { x: 4.0, y: -1.8, rotY: -1.5, anim: 'Run', motion: 'dash' },
-  projects: { x: 0, y: 3.0, rotY: -Math.PI / 2, anim: 'Run', motion: 'gravity_defy' },
-  blogs: { x: -4.0, y: -1.8, rotY: 1.0, anim: 'Walk', motion: 'sit_stealth' },
-  contact: { x: 3.5, y: -2.0, rotY: -0.5, anim: 'Idle', motion: 'transmit' },
+  hero: { x: 3.5, y: -0.5, rotY: -0.5, anim: 'Idle', motion: 'landing' },
+  about: { x: 0, y: -0.5, rotY: 0, anim: 'Walk', motion: 'inspect' },
+  skills: { x: 0, y: -0.2, rotY: 0, anim: 'Run', motion: 'combat_dance' }, 
+  experience: { x: 4.0, y: -0.5, rotY: -1.5, anim: 'Run', motion: 'dash' },
+  projects: { x: 0, y: 1.5, rotY: -Math.PI / 2, anim: 'Run', motion: 'gravity_defy' },
+  blogs: { x: -3.5, y: -0.5, rotY: 1.0, anim: 'Walk', motion: 'sit_stealth' },
+  contact: { x: 3.5, y: -0.5, rotY: -0.5, anim: 'Idle', motion: 'transmit' },
 };
 
 // --- Ajuste la caméra selon la taille de l'écran ---
@@ -70,10 +71,12 @@ function CinematicRobot({ scenario, audio, robotScale }: { scenario: Scenario, a
   const curAnim = useRef('Idle');
   const tgtX = useRef(scenario.x);
   const tgtY = useRef(scenario.y);
+  const glitchTime = useRef(0);
   
-  // Physique du saut
-  const jumpActive  = useRef(false);
-  const jumpVelocityY = useRef(0);
+  // NOUVEAU : Physique et acrobaties
+  const lastPos = useRef(new THREE.Vector3(scenario.x, scenario.y, 0));
+  const flipAngle = useRef(0);
+  const velocity = useRef(new THREE.Vector3());
   const jumpBaseY   = useRef(scenario.y);
   const prevMotion  = useRef('');
   
@@ -84,7 +87,10 @@ function CinematicRobot({ scenario, audio, robotScale }: { scenario: Scenario, a
   const dragMode = useRef<'translate' | 'rotate' | null>(null);
   const isManuallyPositioned = useRef(false);
   
-  const glitchTime = useRef(0);
+  // Physique du saut
+  const jumpActive  = useRef(false);
+  const jumpVelocityY = useRef(0);
+  
   const scannerRef = useRef<THREE.SpotLight>(null);
   const scannerTarget = useMemo(() => new THREE.Object3D(), []);
 
@@ -544,15 +550,33 @@ function CinematicRobot({ scenario, audio, robotScale }: { scenario: Scenario, a
       g.rotation.z = lerp(g.rotation.z, 0, 0.1);
       g.position.z = lerp(g.position.z, 0, 0.1);
       
-      // On garde quand même l'effet du scanner si on est dans about
       if (scannerRef.current) {
          scannerRef.current.intensity = scenario.motion === 'inspect' ? 15 : 0;
       }
     } else {
-      if (scenario.motion !== 'gravity_defy' && scenario.motion !== 'combat_dance') {
-        g.rotation.z = lerp(g.rotation.z, 0, 0.05);
-        g.rotation.y = lerp(g.rotation.y, finalRotY, 0.1);
-        g.rotation.x = lerp(g.rotation.x, finalRotX, 0.1);
+      // --- PHYSIQUE ET TRANSITIONS (ACROBATIES) ---
+      // Calcul de la vélocité actuelle (dx, dy)
+      const dx = g.position.x - lastPos.current.x;
+      const dy = g.position.y - lastPos.current.y;
+      velocity.current.set(dx, dy, 0);
+      lastPos.current.copy(g.position);
+      
+      // Si la vélocité horizontale est très forte (changement de section), déclencher un salto/tonneau (barrel roll)
+      if (Math.abs(dx) > 0.05 && scenario.motion !== 'gravity_defy') {
+         flipAngle.current += dx * 2.0; // Tourne proportionnellement à la vitesse
+      } else {
+         // Revenir doucement à l'endroit
+         flipAngle.current = lerp(flipAngle.current, 0, 0.1);
+      }
+      
+      // Banking dynamique : le robot se penche dans les virages
+      const bankAngle = dx * 1.5;
+      const diveAngle = -dy * 1.5;
+
+      if (scenario.motion !== 'gravity_defy' && scenario.motion !== 'combat_dance' && scenario.motion !== 'landing') {
+        g.rotation.z = lerp(g.rotation.z, bankAngle + flipAngle.current, 0.1);
+        g.rotation.y = lerp(g.rotation.y, finalRotY + bankAngle * 0.5, 0.1);
+        g.rotation.x = lerp(g.rotation.x, finalRotX + diveAngle, 0.1);
       }
 
       // --- ACCESSOIRES CINÉMATIQUES ---
@@ -563,53 +587,79 @@ function CinematicRobot({ scenario, audio, robotScale }: { scenario: Scenario, a
       // --- CHORÉGRAPHIES PROCÉDURALES (Actions détaillées) ---
       switch (scenario.motion) {
         case 'landing': {
-          g.position.y = lerp(g.position.y, tgtY.current + Math.sin(t * 1.5) * 0.15, 0.05);
-          g.rotation.z = lerp(g.rotation.z, Math.sin(t * 0.5) * 0.05, 0.05);
+          // Hero : Lévitation majestueuse de super-héros avec suivi de la souris (parallax)
+          g.position.y = lerp(g.position.y, tgtY.current + Math.sin(t * 1.5) * 0.2, 0.05);
+          
+          const targetRotY = finalRotY + mouseX * 0.6;
+          const targetRotX = finalRotX - mouseY * 0.4;
+          
+          g.rotation.y = lerp(g.rotation.y, targetRotY, 0.08);
+          g.rotation.x = lerp(g.rotation.x, targetRotX, 0.08);
+          g.rotation.z = lerp(g.rotation.z, Math.sin(t * 0.5) * 0.08 - mouseX * 0.15 + flipAngle.current, 0.05);
           break;
         }
         case 'inspect': {
-          g.position.z = lerp(g.position.z, 3.5, 0.03); 
+          // About : Rapprochement spectaculaire et freinage sec
+          g.position.z = lerp(g.position.z, 2.5, 0.04); 
           if (scannerRef.current) {
              scannerTarget.position.set(mouseX * 2, mouseY * 2 - 2, 4);
           }
           break;
         }
         case 'combat_dance': {
+          // Skills : Arts martiaux rapides, pirouettes 360
           g.position.z = lerp(g.position.z, 0, 0.05);
-          g.position.x = lerp(g.position.x, Math.sin(t * 1.5) * 2, 0.05);
-          g.rotation.z = lerp(g.rotation.z, -Math.PI / 2, 0.08); 
+          g.position.x = lerp(g.position.x, tgtX.current + Math.sin(t * 2.5) * 1.5, 0.1);
+          g.rotation.z = lerp(g.rotation.z, t * 1.5, 0.08); // Pirouette continue !
           g.rotation.y = lerp(g.rotation.y, manualRot.current.y, 0.1);
-          g.rotation.x = lerp(g.rotation.x, Math.sin(t * 2) * 0.2 + manualRot.current.x, 0.08); 
+          g.rotation.x = lerp(g.rotation.x, Math.sin(t * 3) * 0.4, 0.1); 
           break;
         }
         case 'dash': {
+          // Experience : Course ninja (penché en avant, vitesse extrême)
           g.position.z = lerp(g.position.z, 0, 0.05);
           g.position.y = lerp(g.position.y, tgtY.current, 0.1);
-          const dashCycle = t % 3.5;
+          
+          // Penché ninja très agressif via traversal direct
+          clone.traverse((obj) => {
+            if (obj.name === 'Spine' || obj.name === 'Hips') {
+              (obj as THREE.Bone).rotation.x = lerp((obj as THREE.Bone).rotation.x, 0.5, 0.08);
+            }
+          });
+          
+          const dashCycle = t % 2.5;
           if (dashCycle < 0.1 && glitchTime.current <= 0) {
              glitchTime.current = 0.5;
-             g.position.x = -4; 
+             g.position.x = -6; // Téléportation (Dash)
           } else {
-             g.position.x = lerp(g.position.x, tgtX.current + 1, 0.02); 
+             g.position.x = lerp(g.position.x, tgtX.current + 1, 0.04); 
           }
           break;
         }
         case 'gravity_defy': {
-          const runX = Math.sin(t * 0.8) * 4.5;
-          g.position.x = lerp(g.position.x, runX, 0.1);
-          g.position.y = lerp(g.position.y, tgtY.current, 0.1);
-          g.position.z = lerp(g.position.z, 0, 0.1);
-          g.rotation.z = lerp(g.rotation.z, Math.PI, 0.1); 
-          const runDir = Math.cos(t * 0.8);
-          const baseRotY = runDir > 0 ? -Math.PI / 2 : Math.PI / 2;
-          g.rotation.y = lerp(g.rotation.y, baseRotY + manualRot.current.y, 0.1);
-          g.rotation.x = lerp(g.rotation.x, manualRot.current.x, 0.1);
+          // Projects : Zéro-Gravité (Astronaute flottant). 
+          // CORRECTION DU BUG : On ne force plus Math.PI brutalement, on fait une rotation 3D douce.
+          g.position.x = lerp(g.position.x, tgtX.current + Math.sin(t * 0.8) * 1.5, 0.05);
+          g.position.y = lerp(g.position.y, tgtY.current + Math.cos(t * 0.7) * 1.0, 0.05);
+          g.position.z = lerp(g.position.z, 1.5, 0.05);
+          
+          // Rotation fluide sur tous les axes comme dans l'espace
+          g.rotation.x = lerp(g.rotation.x, Math.sin(t * 0.4) * 0.5, 0.05);
+          g.rotation.y = lerp(g.rotation.y, t * 0.3, 0.02); // Tourne lentement sur lui-même
+          g.rotation.z = lerp(g.rotation.z, Math.sin(t * 0.3) * 0.4, 0.05);
+          
+          // Étirement des bras style "chute libre"
+          if (armBones.leftUpperArm) (armBones.leftUpperArm as THREE.Bone).rotation.z = lerp((armBones.leftUpperArm as THREE.Bone).rotation.z, 1.2, 0.1);
+          if (armBones.rightUpperArm) (armBones.rightUpperArm as THREE.Bone).rotation.z = lerp((armBones.rightUpperArm as THREE.Bone).rotation.z, -1.2, 0.1);
           break;
         }
         case 'sit_stealth': {
-          g.position.z = lerp(g.position.z, -3, 0.03); 
-          g.position.y = lerp(g.position.y, tgtY.current - 0.4, 0.05); 
-          g.rotation.x = lerp(g.rotation.x, -0.1, 0.05);
+          // Blogs : Descente furtive style Spiderman, le robot s'abaisse lentement
+          g.position.z = lerp(g.position.z, -1, 0.03); 
+          g.position.y = lerp(g.position.y, tgtY.current - 1.2 + Math.sin(t) * 0.1, 0.05); 
+          g.rotation.x = lerp(g.rotation.x, 0.4, 0.05); // Penche le regard vers le bas
+          g.rotation.z = lerp(g.rotation.z, flipAngle.current, 0.1);
+          
           materials.forEach(mat => {
              mat.wireframe = true;
              mat.opacity = lerp(mat.opacity, 0.15, 0.05);
@@ -963,10 +1013,25 @@ export function SpatialAnomaly() {
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
   
-  const [robotScale, setRobotScale] = useState(typeof window !== 'undefined' && window.innerWidth < 768 ? 3.0 : 1.5);
+  // Echelle recalculée : la taille précédente était tellement grande que le robot 
+  // était littéralement PLUS GRAND que la hauteur de l'écran, ce qui coupait ses jambes.
+  // Voici les tailles MAXIMALES absolues pour qu'il tienne entièrement dans l'écran.
+  const [robotScale, setRobotScale] = useState(() => {
+    if (typeof window === 'undefined') return 4.5;
+    const w = window.innerWidth;
+    if (w < 768) return 6.5;  // Max possible sur mobile vertical
+    if (w < 1024) return 3.5; // Tablette
+    if (w < 1440) return 4.0; // Laptop
+    return 4.5;               // Max possible sur bureau horizontal
+  });
+
   useEffect(() => {
     const handleResize = () => {
-      setRobotScale(window.innerWidth < 768 ? 3.0 : 1.5);
+      const w = window.innerWidth;
+      if (w < 768) setRobotScale(6.5);
+      else if (w < 1024) setRobotScale(3.5);
+      else if (w < 1440) setRobotScale(4.0);
+      else setRobotScale(4.5);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);

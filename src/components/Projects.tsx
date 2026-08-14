@@ -447,146 +447,148 @@ export function Projects() {
       </div>
 
       {/* ── Project Detail Modal ── */}
-      <AnimatePresence>
-        {selectedProject && createPortal(
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
-            style={{ zIndex: 9999, pointerEvents: 'auto' }}
-            // Accessible modal
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`modal-title-${selectedProject.id}`}
-          >
-            {/* Backdrop */}
-            <div
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-              onClick={() => setSelectedProject(null)}
-              aria-hidden="true"
-            />
-
+      {createPortal(
+        <AnimatePresence>
+          {selectedProject && (
             <motion.div
-              initial={{ y: 50, scale: 0.95, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1 }}
-              exit={{ y: 20, scale: 0.95, opacity: 0 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-4xl max-h-[90vh] overflow-hidden bg-[#0a0a0a] border border-teal-500/30 rounded-2xl shadow-[0_0_50px_rgba(0,240,255,0.1)] flex flex-col"
+              key="project-modal"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
+              style={{ zIndex: 9999, pointerEvents: 'auto' }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`modal-title-${selectedProject.id}`}
             >
-              {/* Close Button */}
-              <button
+              {/* Backdrop */}
+              <div
+                className="absolute inset-0 bg-black/80 backdrop-blur-sm"
                 onClick={() => setSelectedProject(null)}
-                aria-label="Fermer les détails du projet"
-                className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-teal-500/20 text-gray-400 hover:text-teal-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-teal-500/30 focus-visible:outline-2 focus-visible:outline-teal-400"
+                aria-hidden="true"
+              />
+
+              <motion.div
+                initial={{ y: 50, scale: 0.95, opacity: 0 }}
+                animate={{ y: 0, scale: 1, opacity: 1 }}
+                exit={{ y: 20, scale: 0.95, opacity: 0 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                className="relative w-full max-w-4xl max-h-[90vh] overflow-hidden bg-[#0a0a0a] border border-teal-500/30 rounded-2xl shadow-[0_0_50px_rgba(0,240,255,0.1)] flex flex-col"
               >
-                <X className="w-5 h-5" />
-              </button>
+                {/* Close Button */}
+                <button
+                  onClick={() => setSelectedProject(null)}
+                  aria-label="Fermer les détails du projet"
+                  className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-teal-500/20 text-gray-400 hover:text-teal-400 rounded-full backdrop-blur-md transition-colors border border-transparent hover:border-teal-500/30 focus-visible:outline-2 focus-visible:outline-teal-400"
+                >
+                  <X className="w-5 h-5" />
+                </button>
 
-              {/* Hero image */}
-              <div className="w-full h-40 sm:h-48 md:h-64 relative overflow-hidden shrink-0">
-                <div
-                  className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] to-transparent z-10"
-                  aria-hidden="true"
-                />
-                <img
-                  src={selectedProject.image}
-                  alt={`Capture d'écran du projet ${selectedProject.name}`}
-                  className="w-full h-full object-cover opacity-60"
-                  loading="lazy"
-                />
-                <div className="absolute bottom-6 left-6 sm:left-10 z-20">
-                  <div className="flex items-center gap-3 mb-2">
-                    <span className="px-2.5 py-1 text-xs font-mono rounded bg-teal-500/20 border border-teal-500/50 text-teal-300">
-                      {selectedProject.language}
-                    </span>
-                    <span className="px-2.5 py-1 text-xs font-mono rounded bg-orange-500/20 border border-orange-500/50 text-orange-300">
-                      {selectedProject.category}
-                    </span>
-                  </div>
-                  <h3
-                    id={`modal-title-${selectedProject.id}`}
-                    className="text-3xl sm:text-4xl font-bold text-white drop-shadow-lg"
-                  >
-                    {selectedProject.name}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Modal body */}
-              <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20">
-                <div className="grid md:grid-cols-3 gap-10">
-                  <div className="md:col-span-2 space-y-6">
-                    <div>
-                      <h4 className="text-lg font-bold text-teal-400 mb-3 flex items-center gap-2">
-                        <Book className="w-5 h-5" aria-hidden="true" /> Aperçu
-                      </h4>
-                      <p className="text-gray-300 leading-relaxed text-sm sm:text-base">
-                        {selectedProject.longDescription}
-                      </p>
+                {/* Hero image */}
+                <div className="w-full h-40 sm:h-48 md:h-64 relative overflow-hidden shrink-0">
+                  <div
+                    className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] to-transparent z-10"
+                    aria-hidden="true"
+                  />
+                  <img
+                    src={selectedProject.image}
+                    alt={`Capture d'écran du projet ${selectedProject.name}`}
+                    className="w-full h-full object-cover opacity-60"
+                    loading="lazy"
+                  />
+                  <div className="absolute bottom-6 left-6 sm:left-10 z-20">
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className="px-2.5 py-1 text-xs font-mono rounded bg-teal-500/20 border border-teal-500/50 text-teal-300">
+                        {selectedProject.language}
+                      </span>
+                      <span className="px-2.5 py-1 text-xs font-mono rounded bg-orange-500/20 border border-orange-500/50 text-orange-300">
+                        {selectedProject.category}
+                      </span>
                     </div>
-                    <div>
-                      <h4 className="text-lg font-bold text-teal-400 mb-3 flex items-center gap-2">
-                        <FolderOpen className="w-5 h-5" aria-hidden="true" /> Technologies
-                      </h4>
-                      <div className="flex flex-wrap gap-2" role="list" aria-label="Technologies utilisées">
-                        {selectedProject.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            role="listitem"
-                            className="px-3 py-1.5 text-xs font-mono rounded bg-white/5 border border-white/10 text-teal-100"
-                          >
-                            {tag}
-                          </span>
-                        ))}
+                    <h3
+                      id={`modal-title-${selectedProject.id}`}
+                      className="text-3xl sm:text-4xl font-bold text-white drop-shadow-lg"
+                    >
+                      {selectedProject.name}
+                    </h3>
+                  </div>
+                </div>
+
+                {/* Modal body */}
+                <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20">
+                  <div className="grid md:grid-cols-3 gap-10">
+                    <div className="md:col-span-2 space-y-6">
+                      <div>
+                        <h4 className="text-lg font-bold text-teal-400 mb-3 flex items-center gap-2">
+                          <Book className="w-5 h-5" aria-hidden="true" /> Aperçu
+                        </h4>
+                        <p className="text-gray-300 leading-relaxed text-sm sm:text-base">
+                          {selectedProject.longDescription}
+                        </p>
+                      </div>
+                      <div>
+                        <h4 className="text-lg font-bold text-teal-400 mb-3 flex items-center gap-2">
+                          <FolderOpen className="w-5 h-5" aria-hidden="true" /> Technologies
+                        </h4>
+                        <div className="flex flex-wrap gap-2" role="list" aria-label="Technologies utilisées">
+                          {selectedProject.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              role="listitem"
+                              className="px-3 py-1.5 text-xs font-mono rounded bg-white/5 border border-white/10 text-teal-100"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Sidebar — links */}
-                  <div className="space-y-6">
-                    <div className="bg-[#111] border border-teal-500/10 p-5 rounded-xl">
-                      <h4 className="text-sm font-bold text-gray-400 mb-4 uppercase tracking-widest">
-                        Liens
-                      </h4>
-                      <div className="space-y-3">
-                        <a
-                          href={selectedProject.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Voir le code source de ${selectedProject.name} sur GitHub (s'ouvre dans un nouvel onglet)`}
-                          className="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-teal-500/10 border border-transparent hover:border-teal-500/30 text-gray-300 hover:text-teal-400 transition-colors"
-                        >
-                          <Code2 className="w-5 h-5" aria-hidden="true" />
-                          <span className="text-sm font-mono">Code Source</span>
-                        </a>
-                        {selectedProject.demo && (
+                    {/* Sidebar — links */}
+                    <div className="space-y-6">
+                      <div className="bg-[#111] border border-teal-500/10 p-5 rounded-xl">
+                        <h4 className="text-sm font-bold text-gray-400 mb-4 uppercase tracking-widest">
+                          Liens
+                        </h4>
+                        <div className="space-y-3">
                           <a
-                            href={selectedProject.demo}
+                            href={selectedProject.github}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`Voir la démo en direct de ${selectedProject.name} (s'ouvre dans un nouvel onglet)`}
-                            className="flex items-center gap-3 p-3 rounded-lg bg-teal-500/10 border border-teal-500/30 hover:bg-teal-500/20 text-teal-300 transition-colors"
+                            aria-label={`Voir le code source de ${selectedProject.name} sur GitHub (s'ouvre dans un nouvel onglet)`}
+                            className="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-teal-500/10 border border-transparent hover:border-teal-500/30 text-gray-300 hover:text-teal-400 transition-colors"
                           >
-                            <Globe className="w-5 h-5" aria-hidden="true" />
-                            <span className="text-sm font-mono">Démo en direct</span>
+                            <Code2 className="w-5 h-5" aria-hidden="true" />
+                            <span className="text-sm font-mono">Code Source</span>
                           </a>
-                        )}
-                        {!selectedProject.demo && (
-                          <p className="text-xs font-mono text-gray-600 italic px-3">
-                            Démo à venir
-                          </p>
-                        )}
+                          {selectedProject.demo && (
+                            <a
+                              href={selectedProject.demo}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Voir la démo en direct de ${selectedProject.name} (s'ouvre dans un nouvel onglet)`}
+                              className="flex items-center gap-3 p-3 rounded-lg bg-teal-500/10 border border-teal-500/30 hover:bg-teal-500/20 text-teal-300 transition-colors"
+                            >
+                              <Globe className="w-5 h-5" aria-hidden="true" />
+                              <span className="text-sm font-mono">Démo en direct</span>
+                            </a>
+                          )}
+                          {!selectedProject.demo && (
+                            <p className="text-xs font-mono text-gray-600 italic px-3">
+                              Démo à venir
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </motion.div>
-          </motion.div>,
-          document.body
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </section>
   );
 }

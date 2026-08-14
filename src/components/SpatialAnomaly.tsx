@@ -885,7 +885,7 @@ export function SpatialAnomaly() {
         <button
           onClick={() => setIsCtrlOpen(true)}
           aria-label="Ouvrir le panneau de contrôle du robot"
-          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-3 px-4 py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
+          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-2 md:gap-3 px-3 md:px-4 py-1.5 md:py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
           style={{
             background: 'linear-gradient(135deg, rgba(5,15,25,0.9) 0%, rgba(0,40,60,0.85) 100%)',
             border: '1px solid rgba(0,240,255,0.4)',
@@ -902,29 +902,29 @@ export function SpatialAnomaly() {
           }}
         >
           {/* Icône Robot avec halo animé */}
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
-            <Bot className="w-4 h-4" />
+          <div className="relative flex items-center justify-center w-6 h-6 md:w-8 md:h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
+            <Bot className="w-3 h-3 md:w-4 md:h-4" />
             {isListening && (
               <>
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88] animate-ping" />
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88]" />
+                <span className="absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-[#00ff88] animate-ping" />
+                <span className="absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-[#00ff88]" />
               </>
             )}
           </div>
 
           <div className="flex flex-col text-left font-mono">
-            <span className="text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
+            <span className="text-[9px] md:text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
               CTRL ROBOT
             </span>
-            <span className="text-[8px] text-gray-400 tracking-wider">
+            <span className="text-[7px] md:text-[8px] text-gray-400 tracking-wider">
               {isListening ? 'MICRO ACTIF · EN ÉCOUTE' : 'CLIQUEZ POUR CONTRÔLER'}
             </span>
           </div>
 
           {/* Indicateur de statut en ligne */}
-          <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-white/10">
+          <div className="flex items-center gap-1.5 ml-0.5 md:ml-1 pl-1.5 md:pl-2 border-l border-white/10">
             <div
-              className="w-2 h-2 rounded-full"
+              className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full"
               style={{
                 background: isListening ? '#00ff88' : '#00f0ff',
                 boxShadow: isListening ? '0 0 8px #00ff88' : '0 0 6px #00f0ff',

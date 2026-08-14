@@ -247,15 +247,16 @@ export function Projects() {
     return fetchedRepos;
   }, [repos]);
 
-  // Prevent background scroll when modal is open
+  // Prevent background scroll when modal is open (iOS-safe: target #root not body)
   useEffect(() => {
+    const root = document.getElementById('root');
     if (selectedProject) {
-      document.body.style.overflow = 'hidden';
+      if (root) { root.style.overflow = 'hidden'; root.style.height = '100vh'; }
     } else {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     };
   }, [selectedProject]);
 
@@ -428,9 +429,13 @@ export function Projects() {
                           <GitFork className="w-3.5 h-3.5" aria-hidden="true" />
                           {project.forks}
                         </div>
-                        <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-teal-500/10 border border-teal-500/20 text-teal-400 text-[10px] font-mono">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(project)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-teal-500/10 border border-teal-500/20 text-teal-400 text-[10px] font-mono active:scale-95 cursor-pointer hover:bg-teal-500/20 transition-colors"
+                        >
                           Détails <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                        </span>
+                        </button>
                       </div>
                     </div>
                   </HolographicCard>
@@ -448,7 +453,8 @@ export function Projects() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 flex items-center justify-center p-2 sm:p-4 md:p-6"
+            className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
+            style={{ zIndex: 9999, pointerEvents: 'auto' }}
             // Accessible modal
             role="dialog"
             aria-modal="true"

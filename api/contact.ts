@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { contactSchema } from '../src/lib/validations/contact';
+import { contactSchema } from '../src/lib/validations/contact.js';
 import DOMPurify from 'isomorphic-dompurify';
 import { Resend } from 'resend';
 
@@ -41,7 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!validationResult.success) {
       return res.status(400).json({
         error: 'Données invalides',
-        details: validationResult.error.errors,
+        details: validationResult.error.format(),
       });
     }
 

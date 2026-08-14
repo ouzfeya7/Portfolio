@@ -42,6 +42,10 @@ function App() {
       smoothWheel: true,
       wheelMultiplier: 1,
       touchMultiplier: 2,
+      // Sur mobile, on laisse le scroll natif pour éviter les blocages
+      ...(typeof window !== 'undefined' && 'ontouchstart' in window ? {
+        smoothTouch: false,
+      } : {}),
     });
 
     // ── Sync Lenis with GSAP ScrollTrigger ────────────────────────────

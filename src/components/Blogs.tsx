@@ -92,17 +92,17 @@ export function Blogs() {
   const [selectedBlog, setSelectedBlog] = useState<Blog | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Prevent background scroll when modal is open
+  // Prevent background scroll when modal is open (iOS-safe: target #root not body)
   useEffect(() => {
+    const root = document.getElementById('root');
     if (selectedBlog) {
-      document.body.style.overflow = 'hidden';
-      // Focus the close button when modal opens
+      if (root) { root.style.overflow = 'hidden'; root.style.height = '100vh'; }
       setTimeout(() => closeButtonRef.current?.focus(), 100);
     } else {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     };
   }, [selectedBlog]);
 
@@ -254,13 +254,17 @@ export function Blogs() {
                     )}
 
                     <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
-                      <span className="inline-flex items-center gap-2 text-sm font-bold text-orange-400 group-hover:text-orange-300 transition-colors">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBlog(blog)}
+                        className="inline-flex items-center gap-2 text-sm font-bold text-orange-400 group-hover:text-orange-300 transition-colors active:scale-95 cursor-pointer"
+                      >
                         Lire l'article{' '}
                         <ChevronRight
                           className="w-4 h-4 group-hover:translate-x-1 transition-transform"
                           aria-hidden="true"
                         />
-                      </span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -277,7 +281,8 @@ export function Blogs() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 flex items-center justify-center p-2 sm:p-4 md:p-6"
+            className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
+            style={{ zIndex: 9999, pointerEvents: 'auto' }}
             role="dialog"
             aria-modal="true"
             aria-labelledby={`blog-modal-title-${selectedBlog.id}`}

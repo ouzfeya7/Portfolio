@@ -40,7 +40,24 @@ const SCENARIOS: Record<string, Scenario> = {
   contact: { x: 3.5, y: -2.0, rotY: -0.5, anim: 'Idle', motion: 'transmit' },
 };
 
-function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio> }) {
+// --- Ajuste la caméra selon la taille de l'écran ---
+function MobileCameraSetup() {
+  const { camera } = useThree();
+  useEffect(() => {
+    const update = () => {
+      const isMobile = window.innerWidth < 768;
+      (camera as THREE.PerspectiveCamera).fov = isMobile ? 70 : 50;
+      camera.position.z = isMobile ? 5 : 9;
+      (camera as THREE.PerspectiveCamera).updateProjectionMatrix();
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [camera]);
+  return null;
+}
+
+function CinematicRobot({ scenario, audio, robotScale }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio>, robotScale: number }) {
   const grp = useRef<THREE.Group>(null);
   const meshGroup = useRef<THREE.Group>(null);
   const hitboxRef = useRef<THREE.Mesh>(null);
@@ -643,13 +660,19 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
           g.rotation.x = lerp(g.rotation.x, -0.1, 0.05); 
           break;
         }
+        case 'walk_back': {
+          // Le robot recule : rotation de 180° et z négatif
+          g.rotation.y = lerp(g.rotation.y, Math.PI, 0.05);
+          g.position.z = lerp(g.position.z, -1.5, 0.03);
+          break;
+        }
         case 'jump': {
           // Géré par la physique au-dessus - rien à faire ici
           break;
         }
       }
       
-      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump', 'stretch_arms', 'lift_leg'].includes(scenario.motion)) {
+      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump', 'stretch_arms', 'lift_leg', 'walk_back'].includes(scenario.motion ?? '')) {
          g.position.z = lerp(g.position.z, 0, 0.05);
       }
     }
@@ -659,7 +682,7 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     <group ref={grp}>
       <group ref={meshGroup}>
         {/* Le modèle "Soldier" utilisé comme un Robot */}
-        <primitive object={clone} scale={1.3} />
+        <primitive object={clone} scale={robotScale} />
         
         {/* Hitbox invisible pour optimiser le raycasting */}
         <mesh ref={hitboxRef} position={[0, 1, 0]} visible={false}>
@@ -731,40 +754,45 @@ export type ChatMessage = { sender: 'USER' | 'ROBOT'; text: string; id: number }
 function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string; intent: string } {
   const command = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   
-  if (command.match(/(marche|marcher|avance|avancer|viens|approche)/)) {
+  if (command.match(/(arriere|recule|en arriere|marche arriere|retourne|reviens)/)) {
+    return { anim: 'Walk', motion: 'walk_back', feedback: 'OK_Arriere', intent: 'WALK_BACK' };
+  } else if (command.match(/(marche|marcher|avance|avancer|viens|approche)/)) {
     return { anim: 'Walk', motion: null, feedback: 'OK_Marche', intent: 'MOVE' };
-  } else if (command.match(/(cours|courir|vite|sprint|dash)/)) {
+  } else if (command.match(/(cours|courir|vite|sprint|dash|rapide)/)) {
     return { anim: 'Run', motion: 'dash', feedback: 'OK_Course', intent: 'MOVE' };
-  } else if (command.match(/(saute|sauter|bond|bondir|vol|envole)/)) {
+  } else if (command.match(/(saute|sauter|bond|bondir|vol|envole|saut)/)) {
     return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut', intent: 'JUMP' };
-  } else if (command.match(/(arrete|stop|pause|immobile|halte|reste la)/)) {
+  } else if (command.match(/(arrete|stop|pause|immobile|halte|reste la|reste ici)/)) {
     return { anim: 'Idle', motion: null, feedback: 'OK_Arret', intent: 'STOP' };
-  } else if (command.match(/(danse|fete|celebre|tourne|pirouette)/)) {
+  } else if (command.match(/(danse|fete|celebre|tourne|pirouette|dance)/)) {
     return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
-  } else if (command.match(/(inspecte|cherche|regarde|scan|analyse)/)) {
+  } else if (command.match(/(combat|demo|demonstration|montre|style|kung|karate|boxe)/)) {
+    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
+  } else if (command.match(/(inspecte|cherche|regarde|scan|analyse|observe)/)) {
     return { anim: 'Walk', motion: 'inspect', feedback: 'OK_Inspect', intent: 'INSPECT' };
-  } else if (command.match(/(bonjour|salut|coucou|yo)/)) {
+  } else if (command.match(/(bonjour|salut|coucou|yo|hello|hi)/)) {
     return { anim: 'Idle', motion: 'transmit', feedback: 'OK_Bonjour', intent: 'GREETING' };
-  } else if (command.match(/(cache|assis|discretion|furtif)/)) {
+  } else if (command.match(/(cache|assis|discretion|furtif|planque)/)) {
     return { anim: 'Walk', motion: 'sit_stealth', feedback: 'OK_Cache', intent: 'MOVE' };
-  } else if (command.match(/(bras|tendre|etire|allonge|tend les bras)/)) {
+  } else if (command.match(/(deux bras|les deux|les bras|tendre|etire|allonge|bras)/)) {
     return { anim: 'Idle', motion: 'stretch_arms', feedback: 'OK_Bras', intent: 'STRETCH_ARMS' };
-  } else if (command.match(/(jambe|leve|pied|flamingo|gauche)/)) {
+  } else if (command.match(/(jambe gauche|gauche|leve la jambe|leve jambe|jambe|pied|flamingo)/)) {
     return { anim: 'Idle', motion: 'lift_leg', feedback: 'OK_Jambe', intent: 'LIFT_LEG' };
-  } else if (command.match(/(combat|demo|demonstration|montre|style)/)) {
-    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
-  } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
+  } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre|relache|repose)/)) {
     return { anim: null, motion: null, feedback: 'OK_Normal', intent: 'STOP' };
   }
   return { anim: null, motion: null, feedback: 'UNKNOWN', intent: 'UNKNOWN' };
 }
 
 function parseMultipleCommands(raw: string) {
+  // Normaliser d'abord la phrase complète
+  const normalized = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // Découper la phrase sur les mots de liaison (puis, ensuite, et, apres)
-  const parts = raw.split(/\b(?:puis|ensuite|et|apres|après)\b/i);
+  const parts = normalized.split(/\b(?:puis|ensuite|et|apres|apres)\b/i);
   const cmds = [];
   for (const part of parts) {
     if (!part.trim()) continue;
+    // parseCommand re-normalise mais c'est ok car déjà normalisé
     const parsed = parseCommand(part);
     if (parsed.intent !== 'UNKNOWN') {
       cmds.push(parsed);
@@ -930,10 +958,19 @@ export function SpatialAnomaly() {
     }
   }, [commandQueue, speak, addLog]);
 
-  const { isListening, toggleVoice, commandFeedback } = useVoiceCommands(handleCommand);
+  const { isListening, toggleVoice } = useVoiceCommands(handleCommand);
   const { textInput, setTextInput, handleKeyDown, submitCommand } = useTextCommand(handleCommand);
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
+  
+  const [robotScale, setRobotScale] = useState(typeof window !== 'undefined' && window.innerWidth < 768 ? 3.0 : 1.5);
+  useEffect(() => {
+    const handleResize = () => {
+      setRobotScale(window.innerWidth < 768 ? 3.0 : 1.5);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
   
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
 
@@ -942,10 +979,10 @@ export function SpatialAnomaly() {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     const updated = { ...baseScenario };
     
-    // On mobile, center the robot
+    // On mobile, center the robot and bring it closer
     if (isMobile) {
       updated.x = 0;
-      updated.y = -1.2; 
+      updated.y = -1.5; 
     }
 
     if (activeAnim) updated.anim = activeAnim;
@@ -954,16 +991,13 @@ export function SpatialAnomaly() {
   }, [baseScenario, activeAnim, activeMotion]);
 
   return (
-    <div
-      className="fixed inset-0 pointer-events-none"
-      style={{ zIndex: 25 }}
-    >
+    <>
       {/* === PANNEAU DE CONTRÔLE HUD / BOUTON STYLISÉ === */}
       {!isCtrlOpen ? (
         <button
           onClick={() => setIsCtrlOpen(true)}
           aria-label="Ouvrir le panneau de contrôle du robot"
-          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-2 md:gap-3 px-3 md:px-4 py-1.5 md:py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
+          className="fixed md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-2 md:gap-3 px-3 md:px-4 py-1.5 md:py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
           style={{
             background: 'linear-gradient(135deg, rgba(5,15,25,0.9) 0%, rgba(0,40,60,0.85) 100%)',
             border: '1px solid rgba(0,240,255,0.4)',
@@ -1013,7 +1047,7 @@ export function SpatialAnomaly() {
         </button>
       ) : (
         <div
-          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-65 max-w-70 md:max-w-75"
+          className="fixed md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-65 max-w-70 md:max-w-75"
         >
           {/* Carte principale */}
           <div
@@ -1303,7 +1337,8 @@ export function SpatialAnomaly() {
 
 
       <Canvas
-        style={{ pointerEvents: 'none' }}
+        className="fixed inset-0 pointer-events-none"
+        style={{ zIndex: 25, pointerEvents: 'none' }}
         camera={{ position: [0, 0, 9], fov: 50 }}
         shadows
         gl={{
@@ -1313,11 +1348,12 @@ export function SpatialAnomaly() {
           toneMappingExposure: 1.5,
         }}
       >
+        <MobileCameraSetup />
         <ambientLight intensity={0.8} />
         <Suspense fallback={null}>
-          <CinematicRobot scenario={scenario} audio={audio} />
+          <CinematicRobot scenario={scenario} audio={audio} robotScale={robotScale} />
         </Suspense>
       </Canvas>
-    </div>
+    </>
   );
 }

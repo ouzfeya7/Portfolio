@@ -876,8 +876,7 @@ function useTextCommand(addLog: (sender: 'USER'|'ROBOT', text: string) => void, 
 
 export function SpatialAnomaly() {
   const section = useActiveSection();
-  const audio = useRobotAudio();
-  const { speak, isSpeaking } = useRobotSpeech();
+  const { speak } = useRobotSpeech();
   
   const [chatLog, setChatLog] = useState<ChatMessage[]>([]);
   
@@ -885,8 +884,8 @@ export function SpatialAnomaly() {
     setChatLog(prev => [...prev, { sender, text, id: Date.now() + Math.random() }]);
   }, []);
 
-  const { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback } = useVoiceCommands(addLog, speak);
-  const { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand } = useTextCommand(addLog, speak);
+  const { voiceAnim, voiceMotion, isListening, toggleVoice } = useVoiceCommands(addLog, speak);
+  const { textInput, setTextInput, textAnim, textMotion, handleKeyDown, submitCommand } = useTextCommand(addLog, speak);
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
   
@@ -970,7 +969,7 @@ export function SpatialAnomaly() {
         </button>
       ) : (
         <div
-          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-[260px] max-w-[280px] md:max-w-[300px]"
+          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-65 max-w-70 md:max-w-75"
         >
           {/* Carte principale */}
           <div

@@ -966,7 +966,6 @@ export function SpatialAnomaly() {
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
 
   // Priorité : activeAnim (queue) > section du site
-  const isMobileView = typeof window !== 'undefined' && window.innerWidth < 768;
   const scenario = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     const updated = { ...baseScenario };

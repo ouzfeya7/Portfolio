@@ -1,10 +1,11 @@
-import { useRef, Suspense, useEffect, useState, useMemo } from 'react';
+import { useRef, Suspense, useEffect, useState, useMemo, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useAnimations, Trail } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { Volume2, VolumeX, Bot, X, Mic, MicOff, Play, Footprints, Zap, ChevronsUp, Hand, RotateCcw } from 'lucide-react';
 import { useRobotAudio } from '../hooks/useRobotAudio';
+import { useRobotSpeech } from '../hooks/useRobotSpeech';
 
 declare global {
   interface Window {
@@ -680,24 +681,34 @@ function useActiveSection() {
 }
 
 // --- Logique de traitement des commandes (partagée voix + texte) ---
-function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string } {
+export type ChatMessage = { sender: 'USER' | 'ROBOT'; text: string; id: number };
+
+function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string; intent: string } {
   const command = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (command.match(/(marche|marcher|avance|avancer)/)) {
-    return { anim: 'Walk', motion: null, feedback: 'OK_Marche' };
-  } else if (command.match(/(cours|courir|vite|sprint)/)) {
-    return { anim: 'Run', motion: null, feedback: 'OK_Course' };
+  
+  if (command.match(/(marche|marcher|avance|avancer|viens|approche)/)) {
+    return { anim: 'Walk', motion: null, feedback: 'OK_Marche', intent: 'MOVE' };
+  } else if (command.match(/(cours|courir|vite|sprint|dash)/)) {
+    return { anim: 'Run', motion: 'dash', feedback: 'OK_Course', intent: 'MOVE' };
   } else if (command.match(/(saute|sauter|bond|bondir|vol|envole)/)) {
-    return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut' };
-  } else if (command.match(/(arrete|stop|pause|immobile|halte)/)) {
-    return { anim: 'Idle', motion: null, feedback: 'OK_Arret' };
+    return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut', intent: 'JUMP' };
+  } else if (command.match(/(arrete|stop|pause|immobile|halte|reste la)/)) {
+    return { anim: 'Idle', motion: null, feedback: 'OK_Arret', intent: 'STOP' };
+  } else if (command.match(/(danse|fete|celebre|tourne|pirouette)/)) {
+    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
+  } else if (command.match(/(inspecte|cherche|regarde|scan|analyse)/)) {
+    return { anim: 'Walk', motion: 'inspect', feedback: 'OK_Inspect', intent: 'INSPECT' };
+  } else if (command.match(/(bonjour|salut|coucou|yo)/)) {
+    return { anim: 'Idle', motion: 'transmit', feedback: 'OK_Bonjour', intent: 'GREETING' };
+  } else if (command.match(/(cache|assis|discretion|furtif)/)) {
+    return { anim: 'Walk', motion: 'sit_stealth', feedback: 'OK_Cache', intent: 'MOVE' };
   } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
-    return { anim: null, motion: null, feedback: 'OK_Normal' };
+    return { anim: null, motion: null, feedback: 'OK_Normal', intent: 'STOP' };
   }
-  return { anim: null, motion: null, feedback: 'UNKNOWN' };
+  return { anim: null, motion: null, feedback: 'UNKNOWN', intent: 'UNKNOWN' };
 }
 
-
-function useVoiceCommands() {
+function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | undefined) {
   const [voiceAnim, setVoiceAnim] = useState<string | null>(null);
   const [voiceMotion, setVoiceMotion] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
@@ -729,10 +740,20 @@ function useVoiceCommands() {
     recognition.onresult = (event: any) => {
       const lastResult = event.results[event.results.length - 1];
       const raw = lastResult[0].transcript.trim().toLowerCase();
-      const { anim, motion, feedback } = parseCommand(raw);
+      
+      addLog('USER', raw);
+      
+      const { anim, motion, feedback, intent } = parseCommand(raw);
 
       setLastTranscript(raw);
       setCommandFeedback(feedback);
+      
+      const spokenResponse = speak(intent);
+      if (spokenResponse) {
+        addLog('ROBOT', spokenResponse);
+      } else {
+        addLog('ROBOT', intent === 'UNKNOWN' ? "Erreur de compréhension." : "Exécution de la commande.");
+      }
 
       if (feedback === 'OK_Saut') {
         setVoiceAnim('Run');
@@ -755,18 +776,15 @@ function useVoiceCommands() {
     };
 
     recognition.onerror = (event: any) => {
-      console.warn('Voice error:', event.error);
       if (event.error === 'not-allowed') {
         shouldListenRef.current = false;
         setIsListening(false);
         setCommandFeedback('ERROR_NOTALLOWED');
       }
-      // 'no-speech' est normal, on laisse onend relancer
     };
 
     recognition.onend = () => {
       setIsListening(false);
-      // Relance automatiquement si c'était censé écouter
       if (shouldListenRef.current) {
         try { recognition.start(); } catch(e) {}
       } else {
@@ -783,7 +801,7 @@ function useVoiceCommands() {
       if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
       if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
     };
-  }, []);
+  }, [addLog, speak]);
 
   const toggleVoice = () => {
     if (isListening) {
@@ -803,7 +821,7 @@ function useVoiceCommands() {
 }
 
 // --- Hook pour les commandes texte ---
-function useTextCommand() {
+function useTextCommand(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | undefined) {
   const [textInput, setTextInput] = useState('');
   const [textAnim, setTextAnim] = useState<string | null>(null);
   const [textMotion, setTextMotion] = useState<string | null>(null);
@@ -812,8 +830,16 @@ function useTextCommand() {
   const feedbackTimeout = useRef<number | null>(null);
 
   const submitCommand = (cmd: string) => {
-    const { anim, motion, feedback } = parseCommand(cmd);
+    addLog('USER', cmd);
+    const { anim, motion, feedback, intent } = parseCommand(cmd);
     setTextFeedback(feedback);
+    
+    const spokenResponse = speak(intent);
+    if (spokenResponse) {
+      addLog('ROBOT', spokenResponse);
+    } else {
+      addLog('ROBOT', intent === 'UNKNOWN' ? "Erreur de syntaxe." : "Ordre reçu.");
+    }
 
     if (feedback === 'OK_Saut') {
       setTextAnim('Run');
@@ -850,8 +876,17 @@ function useTextCommand() {
 
 export function SpatialAnomaly() {
   const section = useActiveSection();
-  const { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback } = useVoiceCommands();
-  const { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand } = useTextCommand();
+  const audio = useRobotAudio();
+  const { speak, isSpeaking } = useRobotSpeech();
+  
+  const [chatLog, setChatLog] = useState<ChatMessage[]>([]);
+  
+  const addLog = useCallback((sender: 'USER' | 'ROBOT', text: string) => {
+    setChatLog(prev => [...prev, { sender, text, id: Date.now() + Math.random() }]);
+  }, []);
+
+  const { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback } = useVoiceCommands(addLog, speak);
+  const { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand } = useTextCommand(addLog, speak);
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
   
@@ -1062,40 +1097,48 @@ export function SpatialAnomaly() {
                 </div>
               </button>
 
-              {/* Feedback voix (accordéon) */}
-              <div style={{
-                maxHeight: isListening ? '80px' : '0px',
-                opacity: isListening ? 1 : 0,
-                overflow: 'hidden',
-                transition: 'all 0.4s ease',
-                marginTop: isListening ? '8px' : '0',
+              {/* Terminal / Chat Log */}
+              <div 
+                ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }}
+                style={{
+                height: '100px',
+                background: 'rgba(0,0,0,0.5)',
+                border: '1px solid rgba(0,240,255,0.15)',
+                borderRadius: '7px',
+                marginTop: '8px',
+                padding: '8px',
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+                boxShadow: 'inset 0 0 10px rgba(0,0,0,0.8)',
               }}>
-                <div style={{
-                  padding: '8px 10px',
-                  background: 'rgba(0,240,255,0.04)',
-                  border: '1px solid rgba(0,240,255,0.15)',
-                  borderRadius: '7px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '5px' }}>
-                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#ff0055', animation: 'pulse 1s infinite' }} />
-                    <span style={{ fontFamily: 'monospace', fontSize: '8px', color: 'rgba(255,255,255,0.4)', letterSpacing: '1.5px' }}>EN ÉCOUTE</span>
+                {chatLog.length === 0 ? (
+                  <div style={{ fontFamily: 'monospace', fontSize: '9px', color: 'rgba(255,255,255,0.3)', textAlign: 'center', marginTop: '30px' }}>
+                    Aucune communication.
                   </div>
-                  <div style={{ fontFamily: 'monospace', fontSize: '10px', color: lastTranscript ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.25)', fontStyle: lastTranscript ? 'italic' : 'normal', marginBottom: '3px', paddingLeft: lastTranscript ? '6px' : '0', borderLeft: lastTranscript ? '2px solid #00f0ff' : 'none' }}>
-                    {lastTranscript ? `"${lastTranscript}"` : 'Dites : marche, cours, saute...'}
-                  </div>
-                  {commandFeedback && commandFeedback !== '' && (
-                    <div style={{ fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: commandFeedback.startsWith('OK') ? '#00f0ff' : commandFeedback.startsWith('ERROR') ? '#ff4444' : '#ffb703' }}>
-                      {commandFeedback === 'WAITING' && '· · · EN ATTENTE'}
-                      {commandFeedback === 'OK_Marche' && '✓ MARCHE'}
-                      {commandFeedback === 'OK_Course' && '✓ COURSE'}
-                      {commandFeedback === 'OK_Saut' && '↑ SAUT !'}
-                      {commandFeedback === 'OK_Arret' && '■ ARRÊT'}
-                      {commandFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
-                      {commandFeedback === 'UNKNOWN' && '? INCONNU'}
-                      {commandFeedback === 'ERROR_NOTALLOWED' && '✗ MICRO REFUSÉ'}
+                ) : (
+                  chatLog.map((log) => (
+                    <div key={log.id} style={{
+                      fontFamily: 'monospace',
+                      fontSize: '9px',
+                      color: log.sender === 'USER' ? '#fff' : '#00f0ff',
+                      paddingLeft: log.sender === 'ROBOT' ? '8px' : '0',
+                      borderLeft: log.sender === 'ROBOT' ? '2px solid rgba(0,240,255,0.5)' : 'none',
+                      opacity: 0.9,
+                    }}>
+                      <span style={{ opacity: 0.5 }}>[{log.sender}]</span> {log.text}
                     </div>
-                  )}
-                </div>
+                  ))
+                )}
+                
+                {/* Indicateur de saisie/voix en cours */}
+                {isListening && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', paddingLeft: '8px', borderLeft: '2px solid #ff0055' }}>
+                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#ff0055', animation: 'pulse 1s infinite' }} />
+                    <span style={{ fontFamily: 'monospace', fontSize: '8px', color: 'rgba(255,255,255,0.4)' }}>EN ÉCOUTE...</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1182,17 +1225,7 @@ export function SpatialAnomaly() {
                 ))}
               </div>
 
-              {/* Feedback texte */}
-              {textFeedback && (
-                <div style={{ marginTop: '7px', fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: textFeedback.startsWith('OK') ? '#00f0ff' : '#ffb703', letterSpacing: '1px' }}>
-                  {textFeedback === 'OK_Marche' && '✓ MARCHE'}
-                  {textFeedback === 'OK_Course' && '✓ COURSE'}
-                  {textFeedback === 'OK_Saut' && '↑ SAUT !'}
-                  {textFeedback === 'OK_Arret' && '■ ARRÊT'}
-                  {textFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
-                  {textFeedback === 'UNKNOWN' && '? COMMANDE INCONNUE'}
-                </div>
-              )}
+              {/* Le feedback texte a été remplacé par le terminal commun au-dessus */}
             </div>
 
           </div>

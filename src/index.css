@@ -76,19 +76,29 @@
     white-space: normal;
   }
 
-  /* ── Custom Scrollbar ───────────────────────────────────────────────── */
+  /* ── Custom Scrollbar (Global & Mobile Friendly) ───────────────────────── */
   ::-webkit-scrollbar {
-    width: 6px;
+    width: 8px;
+  }
+  @media (max-width: 768px) {
+    ::-webkit-scrollbar {
+      width: 12px; /* Plus large sur mobile pour faciliter le scroll manuel au doigt */
+    }
   }
   ::-webkit-scrollbar-track {
-    background: #0d0d0d;
+    background: #080b12;
+    border-left: 1px solid rgba(0, 240, 255, 0.1);
   }
   ::-webkit-scrollbar-thumb {
-    background: #333;
-    border-radius: 3px;
+    background: linear-gradient(180deg, #00f0ff, #f97316);
+    border-radius: 10px;
+    /* Fake padding to make it look floating but still have a wide touch area */
+    border: 3px solid #080b12;
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #f97316;
+  ::-webkit-scrollbar-thumb:hover, 
+  ::-webkit-scrollbar-thumb:active {
+    background: linear-gradient(180deg, #f97316, #00f0ff);
+    border-width: 2px;
   }
 }
 

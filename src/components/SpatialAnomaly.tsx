@@ -228,11 +228,6 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       dragRef.current.lastY = clientY;
     };
 
-    const handleUp = () => {
-      dragRef.current.active = false;
-      isDraggingMesh.current = false;
-      document.body.style.cursor = 'none'; // Revenir au CustomCursor
-    };
 
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return; // Laisse les events touch dédiés gérer le mobile
@@ -271,11 +266,14 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
         manualRot.current.x = grp.current?.rotation.x || 0;
       }
       dragRef.current = { active: true, lastX: cx, lastY: cy };
+      // Bloquer le pinch-zoom du navigateur via CSS (seule méthode fiable avec passive listeners)
+      document.body.style.touchAction = 'none';
     };
     
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length < 2) return;
-      e.preventDefault(); // Bloque le scroll et le pinch-zoom du navigateur
+      // NOTE: Pas de e.preventDefault() ici car le listener est passif (requis pour scroll 1-doigt)
+      // Le pinch-zoom est bloqué via CSS touch-action: none sur body (voir onTouchStart)
       const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
       const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
       if (!dragRef.current.active) return;
@@ -355,13 +353,21 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       }
     };
 
+    const handleUpWithTouchRestore = () => {
+      dragRef.current.active = false;
+      isDraggingMesh.current = false;
+      document.body.style.cursor = 'none';
+      // Restaurer le scroll 1-doigt après manipulation 2-doigts
+      document.body.style.touchAction = 'pan-y';
+    };
+
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointerup', handleUpWithTouchRestore);
+    // Passive: OBLIGATOIRE pour que le scroll 1-doigt fonctionne sur iOS Safari
     window.addEventListener('touchstart', onTouchStart, { passive: true });
-    // Non-passive: on a besoin de preventDefault() pour bloquer le pinch-zoom à 2 doigts
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', handleUp, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', handleUpWithTouchRestore, { passive: true });
     window.addEventListener('dblclick', handleDoubleClick);
     window.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('contextmenu', handleContextMenu);
@@ -369,13 +375,15 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     return () => {
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointerup', handleUpWithTouchRestore);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', handleUp);
+      window.removeEventListener('touchend', handleUpWithTouchRestore);
       window.removeEventListener('dblclick', handleDoubleClick);
       window.removeEventListener('wheel', handleWheel);
       window.removeEventListener('contextmenu', handleContextMenu);
+      // Assurer la restauration si le composant se démonte pendant une manipulation
+      document.body.style.touchAction = 'pan-y';
     };
   }, [camera, raycaster]);
 

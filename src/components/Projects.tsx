@@ -584,7 +584,7 @@ export function Projects() {
               </div>
             </motion.div>
           </motion.div>,
-          document.getElementById('portal-root') ?? document.body
+          document.body
         )}
       </AnimatePresence>
     </section>

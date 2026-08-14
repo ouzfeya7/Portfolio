@@ -963,6 +963,15 @@ export function SpatialAnomaly() {
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
   
+  const [robotScale, setRobotScale] = useState(typeof window !== 'undefined' && window.innerWidth < 768 ? 3.0 : 1.5);
+  useEffect(() => {
+    const handleResize = () => {
+      setRobotScale(window.innerWidth < 768 ? 3.0 : 1.5);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+  
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
 
   // Priorité : activeAnim (queue) > section du site
@@ -1342,7 +1351,7 @@ export function SpatialAnomaly() {
         <MobileCameraSetup />
         <ambientLight intensity={0.8} />
         <Suspense fallback={null}>
-          <CinematicRobot scenario={scenario} audio={audio} robotScale={typeof window !== 'undefined' && window.innerWidth < 768 ? 2.2 : 1.3} />
+          <CinematicRobot scenario={scenario} audio={audio} robotScale={robotScale} />
         </Suspense>
       </Canvas>
     </>

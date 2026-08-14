@@ -16,7 +16,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 border-t border-white/5 bg-bg-main/95 backdrop-blur-xl z-50 xl:hidden"
+      className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-transparent backdrop-blur-[20px] z-50 xl:hidden shadow-[0_-8px_32px_rgba(0,0,0,0.2)]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       aria-label="Navigation mobile des sections"
     >

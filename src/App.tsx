@@ -77,12 +77,10 @@ function App() {
       {/* ── Background 3D scene (stars, shooting stars) ── */}
       <Scene3D />
 
-      {/* ── Interactive 3D robot — desktop only, lazy loaded ── */}
-      {!isMobile && (
-        <Suspense fallback={null}>
-          <SpatialAnomaly />
-        </Suspense>
-      )}
+      {/* ── Interactive 3D robot — lazy loaded on all devices ── */}
+      <Suspense fallback={null}>
+        <SpatialAnomaly />
+      </Suspense>
 
       {/* ── Background visual layers ── */}
       {/* Grid overlay */}

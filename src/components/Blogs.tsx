@@ -281,7 +281,8 @@ export function Blogs() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 flex items-center justify-center p-2 sm:p-4 md:p-6"
+            className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
+            style={{ zIndex: 9999 }}
             role="dialog"
             aria-modal="true"
             aria-labelledby={`blog-modal-title-${selectedBlog.id}`}

@@ -40,6 +40,23 @@ const SCENARIOS: Record<string, Scenario> = {
   contact: { x: 3.5, y: -2.0, rotY: -0.5, anim: 'Idle', motion: 'transmit' },
 };
 
+// --- Ajuste la caméra selon la taille de l'écran ---
+function MobileCameraSetup() {
+  const { camera } = useThree();
+  useEffect(() => {
+    const update = () => {
+      const isMobile = window.innerWidth < 768;
+      (camera as THREE.PerspectiveCamera).fov = isMobile ? 70 : 50;
+      camera.position.z = isMobile ? 5 : 9;
+      (camera as THREE.PerspectiveCamera).updateProjectionMatrix();
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [camera]);
+  return null;
+}
+
 function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio> }) {
   const grp = useRef<THREE.Group>(null);
   const meshGroup = useRef<THREE.Group>(null);
@@ -1314,7 +1331,7 @@ export function SpatialAnomaly() {
       <Canvas
         className="fixed inset-0 pointer-events-none"
         style={{ zIndex: 25, pointerEvents: 'none' }}
-        camera={{ position: [0, 0, isMobileView ? 5 : 9], fov: isMobileView ? 65 : 50 }}
+        camera={{ position: [0, 0, 9], fov: 50 }}
         shadows
         gl={{
           antialias: true,
@@ -1323,6 +1340,7 @@ export function SpatialAnomaly() {
           toneMappingExposure: 1.5,
         }}
       >
+        <MobileCameraSetup />
         <ambientLight intensity={0.8} />
         <Suspense fallback={null}>
           <CinematicRobot scenario={scenario} audio={audio} />

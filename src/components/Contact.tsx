@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Mail, Play, CodeXml, Loader2, CheckCircle, XCircle, Zap } from 'lucide-react';
 import { CodeTypingBlock, type CodeLine } from './CodeTypingBlock';
 import { useAutosave } from '../hooks/useAutosave';

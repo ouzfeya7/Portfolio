@@ -1,173 +1,556 @@
-import { useState, useEffect, useRef } from 'react';
-import { X, Terminal as TerminalIcon } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { X, Send, Bot, User, Trash2, RefreshCw, Plus, MessageSquare, Menu } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface InteractiveTerminalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+interface Message {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  timestamp: number;
+}
+
+interface ChatSession {
+  id: string;
+  title: string;
+  messages: Message[];
+  updatedAt: number;
+}
+
+const SYSTEM_WELCOME: Message = {
+  id: 'welcome',
+  role: 'system',
+  content: `Bonjour ! 👋 Je suis l'assistant IA d'**Ousmane Faye**.\n\nPosez-moi n'importe quelle question sur son profil, ses compétences, ses projets ou sa disponibilité. Je suis là pour vous aider !`,
+  timestamp: Date.now(),
+};
+
+// Typing indicator dots component
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1 px-1">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="w-1.5 h-1.5 rounded-full bg-teal-400"
+          animate={{ opacity: [0.3, 1, 0.3], y: [0, -3, 0] }}
+          transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.2 }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// Render markdown-lite (bold, newlines)
+function MessageContent({ content }: { content: string }) {
+  const parts = content.split(/(\*\*[^*]+\*\*)/g);
+  return (
+    <span>
+      {parts.map((part, i) => {
+        if (part.startsWith('**') && part.endsWith('**')) {
+          return <strong key={i} className="font-bold text-white">{part.slice(2, -2)}</strong>;
+        }
+        return part.split('\n').map((line, j, arr) => (
+          <span key={`${i}-${j}`}>
+            {line}
+            {j < arr.length - 1 && <br />}
+          </span>
+        ));
+      })}
+    </span>
+  );
+}
+
 export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProps) {
-  const [history, setHistory] = useState<{ type: 'input' | 'output' | 'error' | 'success' | 'warning'; text: string }[]>([
-    { type: 'output', text: 'OS OUSMANE FAYE [Version 2.5.0]' },
-    { type: 'output', text: '(c) 2026 Ousmane Faye. Tous droits réservés.' },
-    { type: 'output', text: '' },
-    { type: 'warning', text: 'SYSTÈME EN LIGNE. Tapez "help" ou "aide" pour voir les commandes disponibles.' },
-  ]);
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // For mobile
+  
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
+  // Load sessions from localStorage on mount
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus();
+    try {
+      const saved = localStorage.getItem('ouzfeya_chat_sessions');
+      if (saved) {
+        const parsed = JSON.parse(saved) as ChatSession[];
+        if (parsed && parsed.length > 0) {
+          setSessions(parsed);
+          setCurrentSessionId(parsed[0].id);
+          return;
+        }
+      }
+    } catch (e) {
+      console.error("Erreur de chargement de l'historique", e);
     }
-  }, [isOpen]);
+    // Default fallback if no history
+    createNewSession();
+  }, []);
 
+  // Save to localStorage whenever sessions change
+  useEffect(() => {
+    if (sessions.length > 0) {
+      localStorage.setItem('ouzfeya_chat_sessions', JSON.stringify(sessions));
+    }
+  }, [sessions]);
+
+  // Current active session
+  const currentSession = sessions.find(s => s.id === currentSessionId) || sessions[0];
+  const messages = currentSession?.messages || [];
+
+  const createNewSession = () => {
+    const newSession: ChatSession = {
+      id: `session-${Date.now()}`,
+      title: 'Nouvelle discussion',
+      messages: [SYSTEM_WELCOME],
+      updatedAt: Date.now(),
+    };
+    setSessions(prev => [newSession, ...prev]);
+    setCurrentSessionId(newSession.id);
+    if (window.innerWidth < 640) setIsSidebarOpen(false);
+    setTimeout(() => inputRef.current?.focus(), 100);
+  };
+
+  const deleteSession = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSessions(prev => {
+      const next = prev.filter(s => s.id !== id);
+      if (next.length === 0) {
+        // If last session deleted, create a new one
+        const fresh: ChatSession = {
+          id: `session-${Date.now()}`,
+          title: 'Nouvelle discussion',
+          messages: [SYSTEM_WELCOME],
+          updatedAt: Date.now()
+        };
+        setCurrentSessionId(fresh.id);
+        return [fresh];
+      }
+      if (currentSessionId === id) {
+        setCurrentSessionId(next[0].id);
+      }
+      return next;
+    });
+  };
+
+  const clearChat = () => {
+    if (!currentSessionId) return;
+    abortRef.current?.abort();
+    
+    setSessions(prev => prev.map(s => {
+      if (s.id === currentSessionId) {
+        return { ...s, messages: [SYSTEM_WELCOME], updatedAt: Date.now(), title: 'Nouvelle discussion' };
+      }
+      return s;
+    }));
+    
+    setError(null);
+    setIsLoading(false);
+    inputRef.current?.focus();
+  };
+
+  // Auto scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [history]);
+  }, [messages, isLoading]);
 
-  const handleCommand = (cmd: string) => {
-    if (isProcessing) return;
-    
-    const newHistory = [...history, { type: 'input' as const, text: cmd }];
-    setHistory(newHistory);
-    setInput('');
-    setIsProcessing(true);
+  // Focus on open
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [isOpen, currentSessionId]);
 
-    const c = cmd.toLowerCase().trim();
-
-    setTimeout(() => {
-      let responses: { type: 'output' | 'error' | 'success' | 'warning', text: string }[] = [];
-      
-      if (c === 'help' || c === 'aide') {
-        responses = [
-          { type: 'output', text: 'Commandes disponibles :' },
-          { type: 'success', text: '  about      - Afficher le profil utilisateur' },
-          { type: 'success', text: '  skills     - Lister les modules de compétences' },
-          { type: 'success', text: '  projects   - Afficher les projets et applications' },
-          { type: 'success', text: '  contact    - Initialiser le relais de transmission' },
-          { type: 'warning', text: '  clear      - Effacer la sortie du terminal' },
-          { type: 'error', text: '  exit       - Quitter la session' },
-        ];
-      } else if (c === 'about' || c === 'apropos' || c === 'à propos') {
-        responses = [{ type: 'output', text: 'Ousmane Faye : Élève Ingénieur Informatique à l\'ESP Dakar. Spécialisé en Full Stack (React, Spring Boot) et Innovation Logicielle.' }];
-      } else if (c === 'skills' || c === 'compétences' || c === 'competences') {
-        responses = [
-          { type: 'output', text: 'Chargement des modules...' },
-          { type: 'success', text: '[OK] React, TypeScript, Tailwind CSS' },
-          { type: 'success', text: '[OK] Java, Spring Boot, PHP, SQL' },
-          { type: 'success', text: '[OK] Docker, CI/CD, Git/GitHub' }
-        ];
-      } else if (c === 'projects' || c === 'projets') {
-        responses = [{ type: 'output', text: '6 dépôts actifs chargés (dont 3 privés). Systèmes clés : Portfolio, TranspoBot, EDConnekt. Faites défiler pour explorer l\'univers.' }];
-      } else if (c === 'contact') {
-        responses = [
-          { type: 'output', text: 'Établissement de la connexion sécurisée...' },
-          { type: 'success', text: 'Email : fayette0103@gmail.com' },
-          { type: 'success', text: 'LinkedIn : ousmane-faye-3b41192a9' },
-          { type: 'success', text: 'GitHub : @ouzfeya7' }
-        ];
-      } else if (c === 'clear' || c === 'effacer') {
-        setHistory([]);
-        setIsProcessing(false);
-        return;
-      } else if (c === 'exit' || c === 'quitter') {
-        onClose();
-        setIsProcessing(false);
-        return;
-      } else if (c === 'whoami' || c === 'qui suis-je') {
-        responses = [{ type: 'warning', text: 'Utilisateur Invité - NIVEAU D\'ACCÈS 1' }];
-      } else if (c === 'sudo') {
-        responses = [{ type: 'error', text: 'Permission refusée : Cet incident sera signalé.' }];
-      } else if (c === 'sudo make me a sandwich' || c === 'sudo fais moi un sandwich') {
-        responses = [{ type: 'success', text: '🥪 Voici votre sandwich.' }];
-      } else if (c === '') {
-        responses = [];
-      } else {
-        responses = [{ type: 'error', text: `Commande introuvable : ${c}. Tapez "help" ou "aide" pour obtenir la liste des commandes.` }];
+  const updateSessionMessages = (updater: (prev: Message[]) => Message[], newTitle?: string) => {
+    setSessions(prevSessions => prevSessions.map(session => {
+      if (session.id === currentSessionId) {
+        const nextMsgs = updater(session.messages);
+        return {
+          ...session,
+          messages: nextMsgs,
+          title: newTitle || session.title,
+          updatedAt: Date.now()
+        };
       }
-
-      if (responses.length > 0) {
-        setHistory(prev => [...prev, ...responses]);
-      }
-      setIsProcessing(false);
-      
-      setTimeout(() => {
-        if (inputRef.current) inputRef.current.focus();
-      }, 10);
-    }, 400); // Fake processing delay
+      return session;
+    }).sort((a, b) => b.updatedAt - a.updatedAt)); // Keep recent at top
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    handleCommand(input);
+  const sendMessage = async () => {
+    const text = input.trim();
+    if (!text || isLoading || !currentSessionId) return;
+
+    // Special commands
+    if (text.toLowerCase() === 'clear' || text.toLowerCase() === 'effacer') {
+      setInput('');
+      clearChat();
+      return;
+    }
+    if (text.toLowerCase() === 'exit' || text.toLowerCase() === 'quitter') {
+      setInput('');
+      onClose();
+      return;
+    }
+
+    const userMsg: Message = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: text,
+      timestamp: Date.now(),
+    };
+
+    // Determine if we need to auto-name the session
+    const isFirstUserMessage = messages.filter(m => m.role === 'user').length === 0;
+    const newTitle = isFirstUserMessage ? (text.length > 25 ? text.substring(0, 25) + '...' : text) : undefined;
+
+    updateSessionMessages(prev => [...prev, userMsg], newTitle);
+    setInput('');
+    setIsLoading(true);
+    setError(null);
+
+    // Build history for API
+    const history = messages
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: m.content,
+      }));
+
+    try {
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, history }),
+        signal: controller.signal,
+      });
+
+      const data = await res.json() as { reply?: string; error?: string };
+
+      if (!res.ok || data.error) {
+        if (res.status === 429 || (data.error && data.error.toLowerCase().includes('quota'))) {
+          setError("Ousmane est actuellement très sollicité ! Le nombre maximum de messages a été atteint. Merci de patienter une petite minute avant de renvoyer votre message.");
+        } else {
+          setError(data.error ?? 'Erreur de connexion. Réessayez.');
+        }
+      } else {
+        const aiMsg: Message = {
+          id: `ai-${Date.now()}`,
+          role: 'assistant',
+          content: data.reply ?? 'Désolé, pas de réponse.',
+          timestamp: Date.now(),
+        };
+        updateSessionMessages(prev => [...prev, aiMsg]);
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name !== 'AbortError') {
+        setError('Connexion interrompue. Vérifiez votre réseau.');
+      }
+    } finally {
+      setIsLoading(false);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
   };
 
   if (!isOpen) return null;
 
-  const getColor = (type: string) => {
-    switch (type) {
-      case 'input': return 'text-white';
-      case 'error': return 'text-red-400';
-      case 'success': return 'text-teal-400';
-      case 'warning': return 'text-gold-400';
-      default: return 'text-gray-400';
-    }
-  };
-
   return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 lg:p-12 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="w-full max-w-3xl bg-bg-main border border-teal-500/30 rounded-lg shadow-2xl overflow-hidden flex flex-col h-125" style={{ boxShadow: '0 0 50px rgba(0, 240, 255, 0.1)' }}>
-        {/* Header */}
-        <div className="bg-[#111] px-4 py-2 flex items-center justify-between border-b border-teal-500/20">
-          <div className="flex items-center gap-2">
-            <TerminalIcon className="w-4 h-4 text-teal-400" />
-            <span className="text-xs font-mono text-teal-400/70">system_terminal.exe</span>
-          </div>
-          <button onClick={onClose} className="p-1 hover:bg-white/5 rounded transition-colors text-gray-500 hover:text-white">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div data-lenis-prevent="true" ref={scrollRef} className="flex-1 p-4 font-mono text-sm overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20" onClick={() => inputRef.current?.focus()}>
-          {history.map((item, i) => (
-            <div key={i} className={`mb-1 ${getColor(item.type)}`}>
-              {item.type === 'input' && <span className="text-teal-400 mr-2">➜</span>}
-              <span style={{ whiteSpace: 'pre-wrap' }}>{item.text}</span>
+    <AnimatePresence>
+      <motion.div
+        key="terminal-overlay"
+        className="fixed inset-0 z-100 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-12"
+        style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      >
+        <motion.div
+          className="w-full sm:max-w-4xl flex flex-row relative overflow-hidden"
+          style={{
+            height: 'min(680px, 95dvh)',
+            background: 'rgba(8, 8, 12, 0.97)',
+            border: '1px solid rgba(0,240,255,0.2)',
+            borderRadius: '14px',
+            boxShadow: '0 0 80px rgba(0,240,255,0.08), 0 30px 60px rgba(0,0,0,0.6)',
+          }}
+          initial={{ opacity: 0, y: 40, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 20, scale: 0.97 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {/* ── Sidebar (History) ── */}
+          <div 
+            className={`${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} sm:translate-x-0 absolute sm:relative z-20 h-full w-[260px] flex flex-col transition-transform duration-300 ease-out shrink-0`}
+            style={{ 
+              background: 'rgba(0,0,0,0.8)', 
+              borderRight: '1px solid rgba(0,240,255,0.1)',
+              backdropFilter: 'blur(10px)'
+            }}
+          >
+            <div className="p-4 shrink-0 flex justify-between items-center">
+              <button
+                onClick={createNewSession}
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-mono text-teal-400 hover:bg-teal-400/10 transition-colors"
+                style={{ border: '1px solid rgba(0,240,255,0.2)' }}
+              >
+                <Plus className="w-4 h-4" />
+                Nouveau chat
+              </button>
+              <button 
+                className="sm:hidden ml-2 p-2 rounded-lg text-gray-400 hover:text-white"
+                onClick={() => setIsSidebarOpen(false)}
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-          ))}
-          {isProcessing && (
-            <div className="mb-1 text-gray-500 animate-pulse">Traitement en cours...</div>
-          )}
-          <form onSubmit={handleSubmit} className="flex items-center mt-2">
-            <span className="text-teal-400 mr-2">➜</span>
-            <input
-              ref={inputRef}
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={isProcessing}
-              className="flex-1 bg-transparent border-none outline-none text-white font-mono"
-              autoFocus
-            />
-          </form>
-        </div>
+            
+            <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-1" style={{ scrollbarWidth: 'none' }}>
+              {sessions.map(session => (
+                <div
+                  key={session.id}
+                  onClick={() => {
+                    setCurrentSessionId(session.id);
+                    if (window.innerWidth < 640) setIsSidebarOpen(false);
+                  }}
+                  className={`group flex items-center justify-between px-3 py-3 rounded-lg cursor-pointer transition-all ${currentSessionId === session.id ? 'bg-teal-500/10 text-teal-300' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
+                >
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <MessageSquare className="w-4 h-4 shrink-0 opacity-70" />
+                    <span className="text-xs font-mono truncate">{session.title}</span>
+                  </div>
+                  <button 
+                    onClick={(e) => deleteSession(session.id, e)}
+                    className="opacity-0 group-hover:opacity-100 hover:text-red-400 transition-opacity"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
 
-        {/* Footer */}
-        <div className="bg-[#111] px-4 py-1.5 border-t border-teal-500/20 flex justify-between items-center">
-          <div className="text-[10px] text-gray-500 font-mono">
-            STATUT : EN LIGNE | LOCALHOST:3000
+          {/* ── Main Chat Area ── */}
+          <div className="flex-1 flex flex-col min-w-0 bg-[rgba(8,8,12,0.97)] relative z-10">
+            {/* Header */}
+            <div
+              className="flex items-center justify-between px-4 py-3 shrink-0"
+              style={{ borderBottom: '1px solid rgba(0,240,255,0.1)', background: 'rgba(0,0,0,0.4)' }}
+            >
+              <div className="flex items-center gap-2.5">
+                <button 
+                  className="sm:hidden p-1.5 -ml-1.5 rounded-lg text-gray-400 hover:text-white"
+                  onClick={() => setIsSidebarOpen(true)}
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+                <div className="relative">
+                  <Bot className="w-5 h-5 text-teal-400" />
+                  <span
+                    className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-teal-400 border border-black"
+                    style={{ boxShadow: '0 0 6px #00f0ff' }}
+                  />
+                </div>
+                <div>
+                  <span className="text-sm font-mono font-bold text-white">Assistant IA</span>
+                  <p className="text-[10px] font-mono text-teal-400/60">Propulsé par Gemini · {isLoading ? 'Frappe en cours...' : 'En ligne'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={clearChat}
+                  className="p-1.5 rounded-lg text-gray-500 hover:text-teal-400 hover:bg-teal-500/10 transition-all"
+                  title="Effacer ce chat"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={onClose}
+                  className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                  title="Fermer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Messages */}
+            <div
+              ref={scrollRef}
+              data-lenis-prevent="true"
+              className="flex-1 overflow-y-auto px-4 py-4 space-y-4 overscroll-contain touch-pan-y"
+              style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(0,240,255,0.2) transparent' }}
+            >
+              <AnimatePresence initial={false}>
+                {messages.map((msg) => (
+                  <motion.div
+                    key={msg.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
+                  >
+                    {/* Avatar */}
+                    <div
+                      className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center mt-0.5"
+                      style={{
+                        background: msg.role === 'user'
+                          ? 'rgba(249,115,22,0.15)'
+                          : msg.role === 'system'
+                          ? 'rgba(0,240,255,0.1)'
+                          : 'rgba(0,240,255,0.12)',
+                        border: `1px solid ${msg.role === 'user' ? 'rgba(249,115,22,0.3)' : 'rgba(0,240,255,0.25)'}`,
+                      }}
+                    >
+                      {msg.role === 'user'
+                        ? <User className="w-3.5 h-3.5 text-orange-400" />
+                        : <Bot className="w-3.5 h-3.5 text-teal-400" />
+                      }
+                    </div>
+
+                    {/* Bubble */}
+                    <div
+                      className="max-w-[82%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl text-sm font-mono leading-relaxed"
+                      style={{
+                        background: msg.role === 'user'
+                          ? 'rgba(249,115,22,0.12)'
+                          : 'rgba(255,255,255,0.04)',
+                        border: `1px solid ${msg.role === 'user' ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.06)'}`,
+                        color: msg.role === 'user' ? '#fed7aa' : '#d1d5db',
+                        borderRadius: msg.role === 'user'
+                          ? '18px 4px 18px 18px'
+                          : '4px 18px 18px 18px',
+                      }}
+                    >
+                      <MessageContent content={msg.content} />
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              {/* Typing indicator */}
+              <AnimatePresence>
+                {isLoading && (
+                  <motion.div
+                    key="typing"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="flex items-center gap-3"
+                  >
+                    <div
+                      className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                      style={{ background: 'rgba(0,240,255,0.12)', border: '1px solid rgba(0,240,255,0.25)' }}
+                    >
+                      <Bot className="w-3.5 h-3.5 text-teal-400" />
+                    </div>
+                    <div
+                      className="px-4 py-3 rounded-2xl"
+                      style={{
+                        background: 'rgba(255,255,255,0.04)',
+                        border: '1px solid rgba(255,255,255,0.06)',
+                        borderRadius: '4px 18px 18px 18px',
+                      }}
+                    >
+                      <TypingDots />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Error */}
+              <AnimatePresence>
+                {error && (
+                  <motion.div
+                    key="error"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-mono text-red-400 mx-4"
+                    style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}
+                  >
+                    <span>{error}</span>
+                    <button onClick={() => setError(null)} className="ml-auto hover:text-red-300 transition-colors">
+                      <RefreshCw className="w-3 h-3" />
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Input area */}
+            <div
+              className="px-4 py-3 shrink-0"
+              style={{ borderTop: '1px solid rgba(0,240,255,0.08)' }}
+            >
+              <div
+                className="flex items-end gap-2 rounded-xl px-3 py-2"
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(0,240,255,0.15)',
+                  transition: 'border-color 0.2s',
+                }}
+              >
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Posez votre question... (Entrée pour envoyer)"
+                  disabled={isLoading}
+                  rows={1}
+                  className="flex-1 bg-transparent border-none outline-none text-white font-mono text-sm resize-none leading-relaxed"
+                  style={{
+                    maxHeight: '120px',
+                    scrollbarWidth: 'none',
+                    color: '#f3f4f6',
+                  }}
+                  onInput={(e) => {
+                    const t = e.currentTarget;
+                    t.style.height = 'auto';
+                    t.style.height = `${Math.min(t.scrollHeight, 120)}px`;
+                  }}
+                />
+                <button
+                  onClick={sendMessage}
+                  disabled={!input.trim() || isLoading}
+                  className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
+                  style={{
+                    background: input.trim() && !isLoading ? 'rgba(0,240,255,0.15)' : 'rgba(255,255,255,0.04)',
+                    border: `1px solid ${input.trim() && !isLoading ? 'rgba(0,240,255,0.4)' : 'rgba(255,255,255,0.06)'}`,
+                    color: input.trim() && !isLoading ? '#00f0ff' : '#4b5563',
+                  }}
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-center text-[10px] font-mono text-gray-600 mt-2">
+                Entrée pour envoyer · Shift+Entrée pour ligne
+              </p>
+            </div>
           </div>
-          <div className="text-[10px] text-teal-500/80 font-mono animate-pulse">
-            SYSTÈME_ACTIF
-          </div>
-        </div>
-      </div>
-    </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 }
+

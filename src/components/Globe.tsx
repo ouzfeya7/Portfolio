@@ -1,4 +1,5 @@
 import { useMemo, useRef, useEffect, useState, Suspense } from 'react';
+import { useGithub, DEVICON_MAPPING } from '../hooks/useGithub';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
@@ -7,7 +8,7 @@ import * as THREE from 'three';
 const SOLDIER_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@master/examples/models/gltf/Soldier.glb';
 useGLTF.preload(SOLDIER_URL);
 
-const skillsData = [
+const defaultSkillsData = [
   { name: 'React', icon: 'devicon-react-original colored' },
   { name: 'TypeScript', icon: 'devicon-typescript-plain colored' },
   { name: 'Java', icon: 'devicon-java-plain colored' },
@@ -34,12 +35,12 @@ const RADIUS = 2.8;
 const AUTO_X = 0.0008;
 const AUTO_Y = 0.003;
 
-function fibonacciSphere(n: number, r: number): THREE.Vector3[] {
+export function fibonacciSphere(n: number, r: number): THREE.Vector3[] {
   const pts: THREE.Vector3[] = [];
   const phi = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < n; i++) {
-    // Restreindre y sur la zone visible et claire (de +0.95 à -0.40) pour ne jamais descendre sous le globe
-    const y = 0.95 - (i / (n - 1)) * 1.35;
+    // Distribution uniforme sur toute la sphère pour avoir des distances strictement égales
+    const y = 1 - (i / (n - 1)) * 2;
     const rad = Math.sqrt(1 - y * y);
     const theta = phi * i;
     pts.push(new THREE.Vector3(Math.cos(theta) * rad * r, y * r, Math.sin(theta) * rad * r));
@@ -115,7 +116,7 @@ function GeodesicMesh() {
 }
 
 // ─── Skill icon — robot-touch effect only (no hover) ─────────────────────────
-function SkillIcon({ position, skill, index }: { position: THREE.Vector3; skill: typeof skillsData[0]; index: number }) {
+function SkillIcon({ position, skill, index }: { position: THREE.Vector3; skill: { name: string; icon: string }; index: number }) {
   const ref = useRef<THREE.Group>(null!);
   const { camera } = useThree();
   const [robotTouching, setRobotTouching] = useState(false);
@@ -207,17 +208,17 @@ import { SkeletonUtils } from 'three-stdlib';
 
 // ─── Precompute skill positions on the sphere surface ─────────────────────────
 // These are shared with Scene (same fibonacciSphere call with same args)
-const SKILL_POSITIONS = fibonacciSphere(skillsData.length, RADIUS);
+
 
 // ─── Robot running FROM technology TO technology ───────────────────────────────
-function GlobeRunner() {
+function GlobeRunner({ positions }: { positions: THREE.Vector3[] }) {
   const grp = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF(SOLDIER_URL);
   const clone = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const { actions } = useAnimations(animations, grp);
 
   // Navigation state
-  const currentPosRef = useRef<THREE.Vector3>(SKILL_POSITIONS[0].clone().normalize().multiplyScalar(RADIUS + 0.05));
+  const currentPosRef = useRef<THREE.Vector3>(positions[0].clone().normalize().multiplyScalar(RADIUS + 0.05));
   const targetIdxRef  = useRef(1);
   const pauseTimerRef = useRef(0);
   const isPausedRef   = useRef(false);
@@ -247,8 +248,8 @@ function GlobeRunner() {
 
   // Helper: pick a nearby target (one of the 5 closest, excluding current)
   const pickNearbyTarget = (currentIdx: number): number => {
-    const curNorm = SKILL_POSITIONS[currentIdx].clone().normalize();
-    const scored = SKILL_POSITIONS
+    const curNorm = positions[currentIdx].clone().normalize();
+    const scored = positions
       .map((pos, i) => ({ i, dist: curNorm.angleTo(pos.clone().normalize()) }))
       .filter(({ i }) => i !== currentIdx)
       .sort((a, b) => a.dist - b.dist)
@@ -264,7 +265,7 @@ function GlobeRunner() {
     const PAUSE_DURATION    = 2.5;   // secondes d'arrêt à chaque tech
     const MOVE_SPEED        = 0.55;  // vitesse angulaire (rad/sec)
 
-    const targetPos = SKILL_POSITIONS[targetIdxRef.current].clone().normalize().multiplyScalar(R);
+    const targetPos = positions[targetIdxRef.current].clone().normalize().multiplyScalar(R);
     const curNorm   = currentPosRef.current.clone().normalize();
     const tgtNorm   = targetPos.clone().normalize();
 
@@ -341,13 +342,13 @@ function GlobeRunner() {
 }
 
 // ─── Scene: always-spinning + drag override ───────────────────────────────────
-function Scene() {
+function Scene({ skillsData, positions }: { skillsData: any[], positions: THREE.Vector3[] }) {
   const groupRef = useRef<THREE.Group>(null!);
   // velRef holds current rotational velocity
   const velRef = useRef({ x: AUTO_X, y: AUTO_Y });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
 
-  const positions = SKILL_POSITIONS;
+
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
@@ -418,7 +419,7 @@ function Scene() {
           <SkillIcon key={i} index={i} position={pos} skill={skillsData[i]} />
         ))}
         <Suspense fallback={null}>
-          <GlobeRunner />
+          <GlobeRunner positions={positions} />
         </Suspense>
       </group>
     </>
@@ -427,6 +428,27 @@ function Scene() {
 
 // ─── Main export ─────────────────────────────────────────────────────────────
 export function Globe() {
+  const { topLanguages } = useGithub();
+
+  const combinedSkillsData = useMemo(() => {
+    const base = [...defaultSkillsData];
+    const currentNames = new Set(base.map(s => s.name.toLowerCase()));
+    
+    topLanguages.forEach(lang => {
+      if (!currentNames.has(lang.toLowerCase())) {
+        base.push({ 
+          name: lang, 
+          icon: DEVICON_MAPPING[lang] || 'devicon-github-original colored' 
+        });
+        currentNames.add(lang.toLowerCase());
+      }
+    });
+    
+    return base;
+  }, [topLanguages]);
+
+  const positions = useMemo(() => fibonacciSphere(combinedSkillsData.length, RADIUS), [combinedSkillsData.length]);
+
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'visible' }} className="cursor-grab active:cursor-grabbing">
       <Canvas
@@ -439,7 +461,7 @@ export function Globe() {
         <directionalLight position={[0, -5, 5]} intensity={1.5} color="#ffffff" />
         <pointLight position={[5, 3, 5]} intensity={1.0} color="#00f0ff" distance={15} />
         <pointLight position={[-5, -4, 5]} intensity={0.8} color="#60a5fa" distance={15} />
-        <Scene />
+        <Scene skillsData={combinedSkillsData} positions={positions} />
       </Canvas>
     </div>
   );

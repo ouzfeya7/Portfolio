@@ -428,9 +428,13 @@ export function Projects() {
                           <GitFork className="w-3.5 h-3.5" aria-hidden="true" />
                           {project.forks}
                         </div>
-                        <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-teal-500/10 border border-teal-500/20 text-teal-400 text-[10px] font-mono">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(project)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-teal-500/10 border border-teal-500/20 text-teal-400 text-[10px] font-mono active:scale-95 cursor-pointer hover:bg-teal-500/20 transition-colors"
+                        >
                           Détails <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                        </span>
+                        </button>
                       </div>
                     </div>
                   </HolographicCard>

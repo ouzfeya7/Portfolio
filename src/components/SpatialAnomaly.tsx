@@ -949,14 +949,15 @@ export function SpatialAnomaly() {
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
 
   // Priorité : activeAnim (queue) > section du site
+  const isMobileView = typeof window !== 'undefined' && window.innerWidth < 768;
   const scenario = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     const updated = { ...baseScenario };
     
-    // On mobile, center the robot
+    // On mobile, center the robot and bring it closer
     if (isMobile) {
       updated.x = 0;
-      updated.y = -1.2; 
+      updated.y = -1.5; 
     }
 
     if (activeAnim) updated.anim = activeAnim;
@@ -1313,7 +1314,7 @@ export function SpatialAnomaly() {
       <Canvas
         className="fixed inset-0 pointer-events-none"
         style={{ zIndex: 25, pointerEvents: 'none' }}
-        camera={{ position: [0, 0, 9], fov: 50 }}
+        camera={{ position: [0, 0, isMobileView ? 5 : 9], fov: isMobileView ? 65 : 50 }}
         shadows
         gl={{
           antialias: true,

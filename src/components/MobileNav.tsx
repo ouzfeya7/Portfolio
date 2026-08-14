@@ -16,7 +16,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 border-t border-white/5 bg-bg-main/95 backdrop-blur-xl z-50 lg:hidden"
+      className="fixed bottom-0 left-0 right-0 border-t border-white/5 bg-bg-main/95 backdrop-blur-xl z-50 xl:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       aria-label="Navigation mobile des sections"
     >
@@ -25,7 +25,7 @@ export function MobileNav() {
         Section actuelle : {navItems.find((item) => item.id === activeSection)?.name ?? 'Accueil'}
       </div>
 
-      <div className="grid grid-cols-7 items-center px-2 py-2" role="list">
+      <div className="flex justify-between items-center px-2 py-2 max-w-md mx-auto" role="list">
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
           return (
@@ -35,13 +35,13 @@ export function MobileNav() {
               role="listitem"
               aria-label={item.label}
               aria-current={isActive ? 'location' : undefined}
-              className={`mx-auto inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-orange-400 focus-visible:rounded-lg ${
+              className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-xl transition-all duration-300 focus-visible:outline-2 focus-visible:outline-orange-400 focus-visible:rounded-xl active:scale-95 ${
                 isActive
-                  ? 'text-orange-400 bg-orange-500/10'
-                  : 'text-gray-500 hover:text-gray-300'
+                  ? 'text-orange-400 bg-orange-500/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]'
+                  : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              <item.icon className="w-5 h-5" aria-hidden="true" />
+              <item.icon className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
             </a>
           );
         })}

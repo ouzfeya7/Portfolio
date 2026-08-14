@@ -60,7 +60,7 @@ export function RightNav() {
     <>
       {/* ── Vertical navigation — desktop only ── */}
       <nav
-        className="fixed right-8 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col items-center gap-8"
+        className="fixed right-8 top-1/2 -translate-y-1/2 z-50 hidden xl:flex flex-col items-center gap-8"
         aria-label="Navigation des sections"
       >
         {/* Vertical line — decorative */}
@@ -124,7 +124,7 @@ export function RightNav() {
       </nav>
 
       {/* ── Floating Avatar — back to top ── */}
-      <div className="fixed bottom-8 right-8 z-50 hidden lg:block">
+      <div className="fixed bottom-8 right-8 z-50 hidden xl:block">
         <a
           href="#hero"
           aria-label="Retour en haut — Section Accueil"

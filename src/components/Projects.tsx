@@ -273,7 +273,7 @@ export function Projects() {
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="min-h-screen py-20 px-6 lg:px-16 relative z-10"
+      className="min-h-screen py-16 sm:py-20 px-4 sm:px-6 lg:px-16 relative z-10"
     >
       <div className="max-w-6xl mx-auto">
 
@@ -447,7 +447,7 @@ export function Projects() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 z-100 flex items-center justify-center p-2 sm:p-4 md:p-6"
             // Accessible modal
             role="dialog"
             aria-modal="true"
@@ -477,7 +477,7 @@ export function Projects() {
               </button>
 
               {/* Hero image */}
-              <div className="w-full h-48 sm:h-64 relative overflow-hidden shrink-0">
+              <div className="w-full h-40 sm:h-48 md:h-64 relative overflow-hidden shrink-0">
                 <div
                   className="absolute inset-0 bg-linear-to-t from-[#0a0a0a] to-transparent z-10"
                   aria-hidden="true"

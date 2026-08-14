@@ -47,7 +47,7 @@ export function Experience() {
     <section
       id="experience"
       aria-labelledby="experience-heading"
-      className="min-h-screen py-20 px-6 lg:px-12 relative overflow-hidden"
+      className="min-h-screen py-16 sm:py-20 px-4 sm:px-6 lg:px-12 relative overflow-hidden"
     >
       {/* Subtle grid */}
       <div
@@ -73,13 +73,12 @@ export function Experience() {
           className="relative pl-8 lg:pl-0"
           aria-label="Chronologie de formation et d'expérience"
         >
-          {/* Vertical line — desktop center, mobile left */}
           <div
             className="absolute left-8 lg:left-1/2 top-0 bottom-0 w-px bg-orange-900/50 transform -translate-x-1/2 hidden lg:block"
             aria-hidden="true"
           />
           <div
-            className="absolute left-8 top-0 bottom-0 w-px bg-orange-900/50 lg:hidden"
+            className="absolute left-4 sm:left-8 top-0 bottom-0 w-px bg-orange-900/50 lg:hidden"
             aria-hidden="true"
           />
 
@@ -99,7 +98,7 @@ export function Experience() {
 
                 {/* Timeline dot */}
                 <div
-                  className="absolute left-8 lg:left-1/2 transform -translate-x-1/2 flex items-center justify-center z-10"
+                  className="absolute left-4 sm:left-8 lg:left-1/2 transform -translate-x-1/2 flex items-center justify-center z-10"
                   aria-hidden="true"
                 >
                   <div className="w-4 h-4 rounded-full bg-[#0a0a0a] border-2 border-orange-500 relative ring-4 ring-bg-main">
@@ -108,7 +107,7 @@ export function Experience() {
                 </div>
 
                 {/* Content card */}
-                <div className="w-full lg:w-1/2 pl-12 lg:pl-0">
+                <div className="w-full lg:w-1/2 pl-10 sm:pl-12 lg:pl-0">
                   <div className="relative group lg:mr-10">
                     {/* Connector line — desktop */}
                     <div

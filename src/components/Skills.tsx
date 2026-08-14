@@ -348,7 +348,7 @@ export function Skills() {
       ref={sectionRef}
       id="skills"
       aria-labelledby="skills-heading"
-      className="min-h-screen py-24 px-6 lg:px-12 relative overflow-hidden"
+      className="min-h-screen py-16 sm:py-24 px-4 sm:px-6 lg:px-12 relative overflow-hidden"
     >
       {/* Ambient background glows */}
       <div className="absolute inset-0 pointer-events-none">

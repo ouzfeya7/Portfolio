@@ -240,7 +240,11 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
       const data = await res.json() as { reply?: string; error?: string };
 
       if (!res.ok || data.error) {
-        setError(data.error ?? 'Erreur de connexion. Réessayez.');
+        if (res.status === 429 || (data.error && data.error.toLowerCase().includes('quota'))) {
+          setError("Ousmane est actuellement très sollicité ! Le nombre maximum de messages a été atteint. Merci de patienter une petite minute avant de renvoyer votre message.");
+        } else {
+          setError(data.error ?? 'Erreur de connexion. Réessayez.');
+        }
       } else {
         const aiMsg: Message = {
           id: `ai-${Date.now()}`,
@@ -273,7 +277,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
     <AnimatePresence>
       <motion.div
         key="terminal-overlay"
-        className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-12"
+        className="fixed inset-0 z-100 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-12"
         style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -296,7 +300,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
         >
           {/* ── Sidebar (History) ── */}
           <div 
-            className={\`\${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} sm:translate-x-0 absolute sm:relative z-20 h-full w-[260px] flex flex-col transition-transform duration-300 ease-out shrink-0\`}
+            className={`${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} sm:translate-x-0 absolute sm:relative z-20 h-full w-[260px] flex flex-col transition-transform duration-300 ease-out shrink-0`}
             style={{ 
               background: 'rgba(0,0,0,0.8)', 
               borderRight: '1px solid rgba(0,240,255,0.1)',
@@ -328,7 +332,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
                     setCurrentSessionId(session.id);
                     if (window.innerWidth < 640) setIsSidebarOpen(false);
                   }}
-                  className={\`group flex items-center justify-between px-3 py-3 rounded-lg cursor-pointer transition-all \${currentSessionId === session.id ? 'bg-teal-500/10 text-teal-300' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}\`}
+                  className={`group flex items-center justify-between px-3 py-3 rounded-lg cursor-pointer transition-all ${currentSessionId === session.id ? 'bg-teal-500/10 text-teal-300' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
                 >
                   <div className="flex items-center gap-3 overflow-hidden">
                     <MessageSquare className="w-4 h-4 shrink-0 opacity-70" />
@@ -403,7 +407,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.3 }}
-                    className={\`flex gap-3 \${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}\`}
+                    className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
                   >
                     {/* Avatar */}
                     <div
@@ -414,7 +418,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
                           : msg.role === 'system'
                           ? 'rgba(0,240,255,0.1)'
                           : 'rgba(0,240,255,0.12)',
-                        border: \`1px solid \${msg.role === 'user' ? 'rgba(249,115,22,0.3)' : 'rgba(0,240,255,0.25)'}\`,
+                        border: `1px solid ${msg.role === 'user' ? 'rgba(249,115,22,0.3)' : 'rgba(0,240,255,0.25)'}`,
                       }}
                     >
                       {msg.role === 'user'
@@ -430,7 +434,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
                         background: msg.role === 'user'
                           ? 'rgba(249,115,22,0.12)'
                           : 'rgba(255,255,255,0.04)',
-                        border: \`1px solid \${msg.role === 'user' ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.06)'}\`,
+                        border: `1px solid ${msg.role === 'user' ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.06)'}`,
                         color: msg.role === 'user' ? '#fed7aa' : '#d1d5db',
                         borderRadius: msg.role === 'user'
                           ? '18px 4px 18px 18px'
@@ -523,7 +527,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
                   onInput={(e) => {
                     const t = e.currentTarget;
                     t.style.height = 'auto';
-                    t.style.height = \`\${Math.min(t.scrollHeight, 120)}px\`;
+                    t.style.height = `${Math.min(t.scrollHeight, 120)}px`;
                   }}
                 />
                 <button
@@ -532,7 +536,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
                   className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
                   style={{
                     background: input.trim() && !isLoading ? 'rgba(0,240,255,0.15)' : 'rgba(255,255,255,0.04)',
-                    border: \`1px solid \${input.trim() && !isLoading ? 'rgba(0,240,255,0.4)' : 'rgba(255,255,255,0.06)'}\`,
+                    border: `1px solid ${input.trim() && !isLoading ? 'rgba(0,240,255,0.4)' : 'rgba(255,255,255,0.06)'}`,
                     color: input.trim() && !isLoading ? '#00f0ff' : '#4b5563',
                   }}
                 >
@@ -549,3 +553,4 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
     </AnimatePresence>
   );
 }
+

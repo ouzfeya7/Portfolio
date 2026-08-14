@@ -902,21 +902,21 @@ export function SpatialAnomaly() {
           }}
         >
           {/* Icône Robot avec halo animé */}
-          <div className="relative flex items-center justify-center w-6 h-6 md:w-8 md:h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
-            <Bot className="w-3 h-3 md:w-4 md:h-4" />
+          <div className="relative flex items-center justify-center w-8 h-8 md:w-8 md:h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
+            <Bot className="w-4 h-4" />
             {isListening && (
               <>
-                <span className="absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-[#00ff88] animate-ping" />
-                <span className="absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-[#00ff88]" />
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88] animate-ping" />
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88]" />
               </>
             )}
           </div>
 
-          <div className="flex flex-col text-left font-mono">
-            <span className="text-[9px] md:text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
+          <div className="hidden sm:flex flex-col text-left font-mono">
+            <span className="text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
               CTRL ROBOT
             </span>
-            <span className="text-[7px] md:text-[8px] text-gray-400 tracking-wider">
+            <span className="text-[8px] text-gray-400 tracking-wider">
               {isListening ? 'MICRO ACTIF · EN ÉCOUTE' : 'CLIQUEZ POUR CONTRÔLER'}
             </span>
           </div>

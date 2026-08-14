@@ -965,16 +965,13 @@ export function SpatialAnomaly() {
   }, [baseScenario, activeAnim, activeMotion]);
 
   return (
-    <div
-      className="fixed inset-0 pointer-events-none"
-      style={{ zIndex: 25 }}
-    >
+    <>
       {/* === PANNEAU DE CONTRÔLE HUD / BOUTON STYLISÉ === */}
       {!isCtrlOpen ? (
         <button
           onClick={() => setIsCtrlOpen(true)}
           aria-label="Ouvrir le panneau de contrôle du robot"
-          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-2 md:gap-3 px-3 md:px-4 py-1.5 md:py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
+          className="fixed md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-2 md:gap-3 px-3 md:px-4 py-1.5 md:py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
           style={{
             background: 'linear-gradient(135deg, rgba(5,15,25,0.9) 0%, rgba(0,40,60,0.85) 100%)',
             border: '1px solid rgba(0,240,255,0.4)',
@@ -1024,7 +1021,7 @@ export function SpatialAnomaly() {
         </button>
       ) : (
         <div
-          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-65 max-w-70 md:max-w-75"
+          className="fixed md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-65 max-w-70 md:max-w-75"
         >
           {/* Carte principale */}
           <div
@@ -1314,7 +1311,8 @@ export function SpatialAnomaly() {
 
 
       <Canvas
-        style={{ pointerEvents: 'none' }}
+        className="fixed inset-0 pointer-events-none"
+        style={{ zIndex: 25, pointerEvents: 'none' }}
         camera={{ position: [0, 0, 9], fov: 50 }}
         shadows
         gl={{
@@ -1329,6 +1327,6 @@ export function SpatialAnomaly() {
           <CinematicRobot scenario={scenario} audio={audio} />
         </Suspense>
       </Canvas>
-    </div>
+    </>
   );
 }

@@ -935,8 +935,7 @@ export function SpatialAnomaly() {
         </button>
       ) : (
         <div
-          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all"
-          style={{ width: 'min(240px, 48vw)' }}
+          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all w-[92vw] sm:w-auto sm:min-w-[260px] max-w-[280px] md:max-w-[300px]"
         >
           {/* Carte principale */}
           <div

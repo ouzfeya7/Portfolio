@@ -41,7 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!validationResult.success) {
       return res.status(400).json({
         error: 'Données invalides',
-        details: validationResult.error.errors,
+        details: validationResult.error.format(),
       });
     }
 

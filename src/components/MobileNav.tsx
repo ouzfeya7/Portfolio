@@ -16,7 +16,7 @@ export function MobileNav() {
 
   return (
     <nav
-      className="fixed left-1/2 -translate-x-1/2 z-50 xl:hidden w-max max-w-[96vw]"
+      className="fixed left-1/2 -translate-x-1/2 z-50 xl:hidden w-[96vw] max-w-[400px]"
       style={{ bottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
       aria-label="Navigation mobile des sections"
     >
@@ -26,7 +26,7 @@ export function MobileNav() {
       </div>
 
       <div 
-        className="flex items-center justify-between px-2 sm:px-4 py-2 rounded-full border border-white/10 bg-white/[0.02] backdrop-blur-[24px] shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
+        className="flex items-center justify-between px-1 py-2 rounded-full border border-white/10 bg-white/[0.02] backdrop-blur-[24px] shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
         role="list"
       >
         {navItems.map((item) => {
@@ -38,17 +38,17 @@ export function MobileNav() {
               role="listitem"
               aria-label={item.label}
               aria-current={isActive ? 'location' : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-w-[3.5rem] xs:min-w-[4rem] py-1 rounded-xl transition-all duration-300 active:scale-95 ${
+              className={`flex flex-1 flex-col items-center justify-center gap-1 py-1 px-0.5 rounded-xl transition-all duration-300 active:scale-95 ${
                 isActive
                   ? 'text-orange-400'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
               <item.icon 
-                 className={`w-5 h-5 sm:w-6 sm:h-6 transition-transform duration-300 ${isActive ? 'scale-110' : ''}`} 
+                 className={`w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 ${isActive ? 'scale-110' : ''}`} 
                  aria-hidden="true" 
               />
-              <span className="text-[9px] sm:text-[10px] font-medium tracking-wide">
+              <span className="text-[8px] xs:text-[9px] font-medium tracking-wide whitespace-nowrap">
                 {item.name}
               </span>
             </a>

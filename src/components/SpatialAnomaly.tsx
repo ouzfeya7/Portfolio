@@ -245,19 +245,51 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     };
     
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length < 2) return; // 1 doigt = on ne fait rien, on laisse le navigateur scroller la page
-      // 2 doigts ou plus = manipulation du robot
+      if (e.touches.length < 2) return; // 1 doigt = scroll natif, on ne touche à rien
+      // 2 doigts = manipulation du robot
       const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
       const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      handleDown(cx, cy, e.target, true); // Rotation par défaut à 2 doigts
+      // Raycasting depuis le centre des 2 doigts
+      const nx = (cx / window.innerWidth) * 2 - 1;
+      const ny = -(cy / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      if (hitboxRef.current) {
+        const intersects = raycaster.intersectObject(hitboxRef.current);
+        if (intersects.length > 0) {
+          isDraggingMesh.current = true;
+          dragMode.current = 'translate'; // 2 doigts sur le robot = déplacement
+        } else {
+          isDraggingMesh.current = false;
+          dragMode.current = 'rotate'; // 2 doigts ailleurs = rotation
+        }
+      }
+      if (!isManuallyPositioned.current) {
+        isManuallyPositioned.current = true;
+        manualPos.current.x = grp.current?.position.x || tgtX.current;
+        manualPos.current.y = grp.current?.position.y || tgtY.current;
+        manualRot.current.y = grp.current?.rotation.y || scenario.rotY;
+        manualRot.current.x = grp.current?.rotation.x || 0;
+      }
+      dragRef.current = { active: true, lastX: cx, lastY: cy };
     };
     
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length < 2) return;
-      e.preventDefault(); // On bloque le scroll natif (ou le pinch zoom) car on manipule le robot
+      e.preventDefault(); // Bloque le scroll et le pinch-zoom du navigateur
       const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
       const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      handleMove(cx, cy);
+      if (!dragRef.current.active) return;
+      const dx = cx - dragRef.current.lastX;
+      const dy = cy - dragRef.current.lastY;
+      if (isDraggingMesh.current && dragMode.current === 'translate') {
+        manualPos.current.x += dx * 0.015;
+        manualPos.current.y -= dy * 0.015;
+      } else {
+        manualRot.current.y += dx * 0.01;
+        manualRot.current.x += dy * 0.01;
+      }
+      dragRef.current.lastX = cx;
+      dragRef.current.lastY = cy;
     };
 
     const handleDoubleClick = (e: MouseEvent) => {
@@ -327,8 +359,9 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', handleUp);
     window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', handleUp);
+    // Non-passive: on a besoin de preventDefault() pour bloquer le pinch-zoom à 2 doigts
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', handleUp, { passive: true });
     window.addEventListener('dblclick', handleDoubleClick);
     window.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('contextmenu', handleContextMenu);

@@ -458,28 +458,23 @@ export function Skills() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={globeInView ? { opacity: 1, scale: 1 } : {}}
             transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-            className="h-170 w-full flex items-center justify-center relative overflow-visible"
+            className="h-[350px] sm:h-[450px] md:h-[600px] lg:h-[680px] w-full flex items-center justify-center relative overflow-visible"
           >
             {/* Outer ring decoration */}
             <div
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none shadow-[0_0_80px_rgba(0,240,255,0.05)] w-[320px] h-[320px] sm:w-[420px] sm:h-[420px] md:w-[520px] md:h-[520px]"
               style={{
-                width: '520px',
-                height: '520px',
                 border: '1px solid rgba(0,240,255,0.06)',
-                boxShadow: '0 0 80px rgba(0,240,255,0.05)',
               }}
             />
             <div
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none w-[380px] h-[380px] sm:w-[500px] sm:h-[500px] md:w-[600px] md:h-[600px]"
               style={{
-                width: '600px',
-                height: '600px',
                 border: '1px solid rgba(249,115,22,0.04)',
               }}
             />
 
-            <div className="absolute" style={{ inset: '-80px', overflow: 'visible' }}>
+            <div className="absolute -inset-4 sm:-inset-10 md:-inset-20 overflow-visible">
               <Globe />
             </div>
           </motion.div>

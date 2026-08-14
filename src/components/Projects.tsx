@@ -247,15 +247,16 @@ export function Projects() {
     return fetchedRepos;
   }, [repos]);
 
-  // Prevent background scroll when modal is open
+  // Prevent background scroll when modal is open (iOS-safe: target #root not body)
   useEffect(() => {
+    const root = document.getElementById('root');
     if (selectedProject) {
-      document.body.style.overflow = 'hidden';
+      if (root) { root.style.overflow = 'hidden'; root.style.height = '100vh'; }
     } else {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     };
   }, [selectedProject]);
 
@@ -453,7 +454,7 @@ export function Projects() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
-            style={{ zIndex: 9999 }}
+            style={{ zIndex: 9999, pointerEvents: 'auto' }}
             // Accessible modal
             role="dialog"
             aria-modal="true"
@@ -583,7 +584,7 @@ export function Projects() {
               </div>
             </motion.div>
           </motion.div>,
-          document.body
+          document.getElementById('portal-root') ?? document.body
         )}
       </AnimatePresence>
     </section>

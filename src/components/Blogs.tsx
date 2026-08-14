@@ -92,17 +92,17 @@ export function Blogs() {
   const [selectedBlog, setSelectedBlog] = useState<Blog | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Prevent background scroll when modal is open
+  // Prevent background scroll when modal is open (iOS-safe: target #root not body)
   useEffect(() => {
+    const root = document.getElementById('root');
     if (selectedBlog) {
-      document.body.style.overflow = 'hidden';
-      // Focus the close button when modal opens
+      if (root) { root.style.overflow = 'hidden'; root.style.height = '100vh'; }
       setTimeout(() => closeButtonRef.current?.focus(), 100);
     } else {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      if (root) { root.style.overflow = ''; root.style.height = ''; }
     };
   }, [selectedBlog]);
 
@@ -282,7 +282,7 @@ export function Blogs() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 flex items-center justify-center p-2 sm:p-4 md:p-6"
-            style={{ zIndex: 9999 }}
+            style={{ zIndex: 9999, pointerEvents: 'auto' }}
             role="dialog"
             aria-modal="true"
             aria-labelledby={`blog-modal-title-${selectedBlog.id}`}
@@ -390,7 +390,7 @@ export function Blogs() {
               </div>
             </motion.div>
           </motion.div>,
-          document.body
+          document.getElementById('portal-root') ?? document.body
         )}
       </AnimatePresence>
     </section>

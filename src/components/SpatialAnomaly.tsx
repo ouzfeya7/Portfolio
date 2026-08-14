@@ -57,7 +57,7 @@ function MobileCameraSetup() {
   return null;
 }
 
-function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio> }) {
+function CinematicRobot({ scenario, audio, robotScale }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio>, robotScale: number }) {
   const grp = useRef<THREE.Group>(null);
   const meshGroup = useRef<THREE.Group>(null);
   const hitboxRef = useRef<THREE.Mesh>(null);
@@ -682,7 +682,7 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     <group ref={grp}>
       <group ref={meshGroup}>
         {/* Le modèle "Soldier" utilisé comme un Robot */}
-        <primitive object={clone} scale={1.3} />
+        <primitive object={clone} scale={robotScale} />
         
         {/* Hitbox invisible pour optimiser le raycasting */}
         <mesh ref={hitboxRef} position={[0, 1, 0]} visible={false}>
@@ -1342,7 +1342,7 @@ export function SpatialAnomaly() {
         <MobileCameraSetup />
         <ambientLight intensity={0.8} />
         <Suspense fallback={null}>
-          <CinematicRobot scenario={scenario} audio={audio} />
+          <CinematicRobot scenario={scenario} audio={audio} robotScale={typeof window !== 'undefined' && window.innerWidth < 768 ? 2.2 : 1.3} />
         </Suspense>
       </Canvas>
     </>

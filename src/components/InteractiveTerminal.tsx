@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Send, Bot, User, Trash2, RefreshCw, Plus, MessageSquare, Menu } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -171,6 +172,27 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
     }
   }, [isOpen, currentSessionId]);
 
+  // -- Gestion du clavier virtuel mobile (visualViewport API)
+  // Quand le clavier s'ouvre, on remonte le chat pour le garder visible
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  useEffect(() => {
+    if (!isOpen) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      const windowHeight = window.innerHeight;
+      const viewportHeight = vv.height;
+      const offset = Math.max(0, windowHeight - viewportHeight - (windowHeight - vv.offsetTop - vv.height));
+      setKeyboardOffset(offset);
+    };
+    vv.addEventListener('resize', onResize);
+    vv.addEventListener('scroll', onResize);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', onResize);
+    };
+  }, [isOpen]);
+
   const updateSessionMessages = (updater: (prev: Message[]) => Message[], newTitle?: string) => {
     setSessions(prevSessions => prevSessions.map(session => {
       if (session.id === currentSessionId) {
@@ -273,12 +295,16 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       <motion.div
         key="terminal-overlay"
-        className="fixed inset-0 z-100 flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-12"
-        style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}
+        className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center"
+        style={{ 
+          padding: keyboardOffset > 0 ? `0 0 ${keyboardOffset}px 0` : '0 1rem 1rem 1rem',
+          background: 'rgba(0,0,0,0.7)',
+          backdropFilter: 'blur(8px)'
+        }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -552,5 +578,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
       </motion.div>
     </AnimatePresence>
   );
+
+  return createPortal(modalContent, document.body);
 }
 

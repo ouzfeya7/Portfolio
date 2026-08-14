@@ -643,13 +643,19 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
           g.rotation.x = lerp(g.rotation.x, -0.1, 0.05); 
           break;
         }
+        case 'walk_back': {
+          // Le robot recule : rotation de 180° et z négatif
+          g.rotation.y = lerp(g.rotation.y, Math.PI, 0.05);
+          g.position.z = lerp(g.position.z, -1.5, 0.03);
+          break;
+        }
         case 'jump': {
           // Géré par la physique au-dessus - rien à faire ici
           break;
         }
       }
       
-      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump', 'stretch_arms', 'lift_leg'].includes(scenario.motion)) {
+      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump', 'stretch_arms', 'lift_leg', 'walk_back'].includes(scenario.motion ?? '')) {
          g.position.z = lerp(g.position.z, 0, 0.05);
       }
     }
@@ -731,40 +737,45 @@ export type ChatMessage = { sender: 'USER' | 'ROBOT'; text: string; id: number }
 function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string; intent: string } {
   const command = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   
-  if (command.match(/(marche|marcher|avance|avancer|viens|approche)/)) {
+  if (command.match(/(arriere|recule|en arriere|marche arriere|retourne|reviens)/)) {
+    return { anim: 'Walk', motion: 'walk_back', feedback: 'OK_Arriere', intent: 'WALK_BACK' };
+  } else if (command.match(/(marche|marcher|avance|avancer|viens|approche)/)) {
     return { anim: 'Walk', motion: null, feedback: 'OK_Marche', intent: 'MOVE' };
-  } else if (command.match(/(cours|courir|vite|sprint|dash)/)) {
+  } else if (command.match(/(cours|courir|vite|sprint|dash|rapide)/)) {
     return { anim: 'Run', motion: 'dash', feedback: 'OK_Course', intent: 'MOVE' };
-  } else if (command.match(/(saute|sauter|bond|bondir|vol|envole)/)) {
+  } else if (command.match(/(saute|sauter|bond|bondir|vol|envole|saut)/)) {
     return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut', intent: 'JUMP' };
-  } else if (command.match(/(arrete|stop|pause|immobile|halte|reste la)/)) {
+  } else if (command.match(/(arrete|stop|pause|immobile|halte|reste la|reste ici)/)) {
     return { anim: 'Idle', motion: null, feedback: 'OK_Arret', intent: 'STOP' };
-  } else if (command.match(/(danse|fete|celebre|tourne|pirouette)/)) {
+  } else if (command.match(/(danse|fete|celebre|tourne|pirouette|dance)/)) {
     return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
-  } else if (command.match(/(inspecte|cherche|regarde|scan|analyse)/)) {
+  } else if (command.match(/(combat|demo|demonstration|montre|style|kung|karate|boxe)/)) {
+    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
+  } else if (command.match(/(inspecte|cherche|regarde|scan|analyse|observe)/)) {
     return { anim: 'Walk', motion: 'inspect', feedback: 'OK_Inspect', intent: 'INSPECT' };
-  } else if (command.match(/(bonjour|salut|coucou|yo)/)) {
+  } else if (command.match(/(bonjour|salut|coucou|yo|hello|hi)/)) {
     return { anim: 'Idle', motion: 'transmit', feedback: 'OK_Bonjour', intent: 'GREETING' };
-  } else if (command.match(/(cache|assis|discretion|furtif)/)) {
+  } else if (command.match(/(cache|assis|discretion|furtif|planque)/)) {
     return { anim: 'Walk', motion: 'sit_stealth', feedback: 'OK_Cache', intent: 'MOVE' };
-  } else if (command.match(/(bras|tendre|etire|allonge|tend les bras)/)) {
+  } else if (command.match(/(deux bras|les deux|les bras|tendre|etire|allonge|bras)/)) {
     return { anim: 'Idle', motion: 'stretch_arms', feedback: 'OK_Bras', intent: 'STRETCH_ARMS' };
-  } else if (command.match(/(jambe|leve|pied|flamingo|gauche)/)) {
+  } else if (command.match(/(jambe gauche|gauche|leve la jambe|leve jambe|jambe|pied|flamingo)/)) {
     return { anim: 'Idle', motion: 'lift_leg', feedback: 'OK_Jambe', intent: 'LIFT_LEG' };
-  } else if (command.match(/(combat|demo|demonstration|montre|style)/)) {
-    return { anim: 'Run', motion: 'combat_dance', feedback: 'OK_Danse', intent: 'DANCE' };
-  } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
+  } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre|relache|repose)/)) {
     return { anim: null, motion: null, feedback: 'OK_Normal', intent: 'STOP' };
   }
   return { anim: null, motion: null, feedback: 'UNKNOWN', intent: 'UNKNOWN' };
 }
 
 function parseMultipleCommands(raw: string) {
+  // Normaliser d'abord la phrase complète
+  const normalized = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // Découper la phrase sur les mots de liaison (puis, ensuite, et, apres)
-  const parts = raw.split(/\b(?:puis|ensuite|et|apres|après)\b/i);
+  const parts = normalized.split(/\b(?:puis|ensuite|et|apres|apres)\b/i);
   const cmds = [];
   for (const part of parts) {
     if (!part.trim()) continue;
+    // parseCommand re-normalise mais c'est ok car déjà normalisé
     const parsed = parseCommand(part);
     if (parsed.intent !== 'UNKNOWN') {
       cmds.push(parsed);

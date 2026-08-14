@@ -3,8 +3,8 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 // Sci-fi responses
 const RESPONSES = {
   GREETING: [
-    "Salutations, humain. Systèmes opérationnels.",
-    "Bonjour. Je suis prêt à recevoir vos commandes.",
+    "Salutations. Je suis Ousmane, votre assistant personnel.",
+    "Bonjour. Ousmane est à votre écoute.",
     "Initialisation terminée. Que puis-je faire pour vous ?"
   ],
   MOVE: [

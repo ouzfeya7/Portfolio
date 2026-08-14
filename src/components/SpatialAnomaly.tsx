@@ -948,7 +948,7 @@ export function SpatialAnomaly() {
 
           <div className="hidden sm:flex flex-col text-left font-mono">
             <span className="text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
-              CTRL ROBOT
+              CTRL OUSMANE
             </span>
             <span className="text-[8px] text-gray-400 tracking-wider">
               {isListening ? 'MICRO ACTIF · EN ÉCOUTE' : 'CLIQUEZ POUR CONTRÔLER'}
@@ -1005,7 +1005,7 @@ export function SpatialAnomaly() {
                 <span style={{
                   fontFamily: 'monospace', fontSize: '9px', fontWeight: '700',
                   letterSpacing: '2px', color: '#00f0ff', textTransform: 'uppercase',
-                }}>ROBOT CTRL</span>
+                }}>OUSMANE CTRL</span>
               </div>
               {/* Indicateur de statut + Bouton Fermer */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1126,7 +1126,7 @@ export function SpatialAnomaly() {
                       borderLeft: log.sender === 'ROBOT' ? '2px solid rgba(0,240,255,0.5)' : 'none',
                       opacity: 0.9,
                     }}>
-                      <span style={{ opacity: 0.5 }}>[{log.sender}]</span> {log.text}
+                      <span style={{ opacity: 0.5 }}>[{log.sender === 'ROBOT' ? 'OUSMANE' : log.sender}]</span> {log.text}
                     </div>
                   ))
                 )}
@@ -1231,7 +1231,7 @@ export function SpatialAnomaly() {
 
           {/* Barre de bas */}
           <div style={{ padding: '6px 14px', borderTop: '1px solid rgba(0,240,255,0.06)', background: 'rgba(0,0,0,0.3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(255,255,255,0.15)', letterSpacing: '1px' }}>ROBOT v2.0</span>
+            <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(255,255,255,0.15)', letterSpacing: '1px' }}>OUSMANE v2.0</span>
             <button
               onClick={audio.setIsMuted}
               style={{

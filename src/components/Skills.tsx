@@ -450,7 +450,7 @@ export function Skills() {
         {/* ── 3D Globe ── */}
         <div
           ref={globeRef}
-          className="relative"
+          className="relative mt-24 lg:mt-32"
           aria-label="Globe 3D interactif des compétences — glisser pour explorer"
         >
           {/* Globe container */}
@@ -481,21 +481,21 @@ export function Skills() {
 
           {/* Instruction banner */}
           <motion.div
-            className="flex justify-center mt-6 mb-16 pointer-events-none text-center"
+            className="flex justify-center mt-10 mb-20 pointer-events-none text-center px-4"
             initial={{ opacity: 0, y: 10 }}
             animate={globeInView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.6, delay: 0.8 }}
             aria-hidden="true"
           >
             <div
-              className="flex items-center gap-2.5"
+              className="flex items-center gap-2.5 sm:gap-3"
               style={{
                 background: 'rgba(5,5,5,0.9)',
                 backdropFilter: 'blur(12px)',
-                padding: '10px 20px',
+                padding: '10px 16px',
                 borderRadius: '999px',
-                border: '1px solid rgba(0,240,255,0.2)',
-                boxShadow: '0 0 24px rgba(0,240,255,0.1)',
+                border: '1px solid rgba(0,240,255,0.3)',
+                boxShadow: '0 0 30px rgba(0,240,255,0.15)',
               }}
             >
               <motion.div
@@ -504,7 +504,7 @@ export function Skills() {
               >
                 <GlobeIcon className="w-4 h-4 text-teal-400 shrink-0" />
               </motion.div>
-              <span className="font-mono text-xs font-medium tracking-wide text-teal-300 whitespace-nowrap">
+              <span className="font-mono text-[10px] sm:text-xs font-medium tracking-wide text-teal-300">
                 Glisser pour explorer l'univers des compétences
               </span>
             </div>

@@ -29,15 +29,35 @@ type Scenario = {
   motion: 'landing' | 'inspect' | 'combat_dance' | 'dash' | 'gravity_defy' | 'sit_stealth' | 'transmit' | 'jump' | string;
 };
 
+// Scénarios desktop  – sur mobile toutes les X sont centrées à 0
 const SCENARIOS: Record<string, Scenario> = {
-  hero: { x: 3.5, y: -1.8, rotY: -0.5, anim: 'Idle', motion: 'landing' },
-  about: { x: 0, y: -2.0, rotY: 0, anim: 'Walk', motion: 'inspect' },
-  skills: { x: 0, y: -1.0, rotY: 0, anim: 'Run', motion: 'combat_dance' }, 
-  experience: { x: 4.0, y: -1.8, rotY: -1.5, anim: 'Run', motion: 'dash' },
-  projects: { x: 0, y: 3.0, rotY: -Math.PI / 2, anim: 'Run', motion: 'gravity_defy' },
-  blogs: { x: -4.0, y: -1.8, rotY: 1.0, anim: 'Walk', motion: 'sit_stealth' },
-  contact: { x: 3.5, y: -2.0, rotY: -0.5, anim: 'Idle', motion: 'transmit' },
+  hero:       { x: 3.2,  y: -1.5, rotY: -0.4, anim: 'Idle', motion: 'landing'       },
+  about:      { x: 0,    y: -1.8, rotY:  0,   anim: 'Walk', motion: 'inspect'       },
+  skills:     { x: 0,    y: -1.0, rotY:  0,   anim: 'Run',  motion: 'combat_dance'  },
+  experience: { x: 3.8,  y: -1.5, rotY: -1.5, anim: 'Run',  motion: 'dash'          },
+  projects:   { x: 0,    y:  2.5, rotY: -Math.PI / 2, anim: 'Run', motion: 'gravity_defy' },
+  blogs:      { x: -3.8, y: -1.5, rotY:  1.0, anim: 'Walk', motion: 'sit_stealth'  },
+  contact:    { x: 3.2,  y: -1.8, rotY: -0.4, anim: 'Idle', motion: 'transmit'     },
 };
+
+// --- Caméra adaptative mobile / desktop ---
+function MobileCameraSetup() {
+  const { camera } = useThree();
+  useEffect(() => {
+    const apply = () => {
+      const cam = camera as THREE.PerspectiveCamera;
+      const isMobile = window.innerWidth < 768;
+      const isTablet = window.innerWidth < 1024;
+      cam.fov      = isMobile ? 72 : isTablet ? 60 : 50;
+      cam.position.z = isMobile ? 5 : isTablet ? 7 : 9;
+      cam.updateProjectionMatrix();
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, [camera]);
+  return null;
+}
 
 function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio> }) {
   const grp = useRef<THREE.Group>(null);
@@ -69,6 +89,11 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
   const glitchTime = useRef(0);
   const scannerRef = useRef<THREE.SpotLight>(null);
   const scannerTarget = useMemo(() => new THREE.Object3D(), []);
+  // Temps écoulé depuis l'entrée dans la section courante (pour anims d'entrée)
+  const sectionEntryTime = useRef(0);
+  const prevMotionRef = useRef<string>(scenario.motion);
+  const spinAngle = useRef(0); // Angle de rotation accumulé pour les pirouettes
+
 
   // ── Audio sync v3 : phase-based step detection (robuste) ──────────────
   // Utilise la phase normalisée (0.0→1.0) du cycle d'animation
@@ -531,88 +556,252 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
          scannerRef.current.intensity = scenario.motion === 'inspect' ? 15 : 0;
       }
     } else {
-      if (scenario.motion !== 'gravity_defy' && scenario.motion !== 'combat_dance') {
-        g.rotation.z = lerp(g.rotation.z, 0, 0.05);
-        g.rotation.y = lerp(g.rotation.y, finalRotY, 0.1);
-        g.rotation.x = lerp(g.rotation.x, finalRotX, 0.1);
+      // ── Détection d'entrée dans une nouvelle section ─────────────────────
+      if (scenario.motion !== prevMotionRef.current) {
+        prevMotionRef.current = scenario.motion;
+        sectionEntryTime.current = t;
+        spinAngle.current = g.rotation.z;
       }
+      const et = t - sectionEntryTime.current;
+      const entryProgress = Math.min(et / 2.0, 1);
+      const loopT = Math.max(et - 2.0, 0);
 
-      // --- ACCESSOIRES CINÉMATIQUES ---
+      // Echelle des mouvements pour garder le robot à l'écran sur mobile
+      const isMobile = window.innerWidth < 768;
+      const driftScale = isMobile ? 0.35 : 1.0;
+
+      // Dérive de base : le robot ne s'arrête JAMAIS complètement
+      const baseDriftX = Math.sin(t * 0.28) * 0.18 * driftScale;
+      const baseDriftY = Math.cos(t * 0.41) * 0.07;
+
       if (scannerRef.current) {
-         scannerRef.current.intensity = scenario.motion === 'inspect' ? 15 : 0;
+        scannerRef.current.intensity = scenario.motion === 'inspect' ? 18 : 0;
       }
 
-      // --- CHORÉGRAPHIES PROCÉDURALES (Actions détaillées) ---
+      // ════════════════════════════════════════════════════════════════════
+      // ██████  ACROBATIES SPECTACULAIRES DE GYMNASTE PAR SECTION  █████████
+      // ════════════════════════════════════════════════════════════════════
       switch (scenario.motion) {
+
+        // ── HERO : Chute depuis le ciel → pendule géant + cartwheel ────────
         case 'landing': {
-          g.position.y = lerp(g.position.y, tgtY.current + Math.sin(t * 1.5) * 0.15, 0.05);
-          g.rotation.z = lerp(g.rotation.z, Math.sin(t * 0.5) * 0.05, 0.05);
-          break;
-        }
-        case 'inspect': {
-          g.position.z = lerp(g.position.z, 3.5, 0.03); 
-          if (scannerRef.current) {
-             scannerTarget.position.set(mouseX * 2, mouseY * 2 - 2, 4);
-          }
-          break;
-        }
-        case 'combat_dance': {
-          g.position.z = lerp(g.position.z, 0, 0.05);
-          g.position.x = lerp(g.position.x, Math.sin(t * 1.5) * 2, 0.05);
-          g.rotation.z = lerp(g.rotation.z, -Math.PI / 2, 0.08); 
-          g.rotation.y = lerp(g.rotation.y, manualRot.current.y, 0.1);
-          g.rotation.x = lerp(g.rotation.x, Math.sin(t * 2) * 0.2 + manualRot.current.x, 0.08); 
-          break;
-        }
-        case 'dash': {
-          g.position.z = lerp(g.position.z, 0, 0.05);
-          g.position.y = lerp(g.position.y, tgtY.current, 0.1);
-          const dashCycle = t % 3.5;
-          if (dashCycle < 0.1 && glitchTime.current <= 0) {
-             glitchTime.current = 0.5;
-             g.position.x = -4; 
+          if (entryProgress < 1) {
+            g.position.y = lerp(g.position.y, tgtY.current + 10 * (1 - entryProgress * entryProgress), 0.1);
+            g.rotation.x = lerp(g.rotation.x, (1 - entryProgress) * -1.2, 0.1);
+            g.rotation.z = lerp(g.rotation.z, (1 - entryProgress) * Math.PI * 2, 0.12);
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, (1 - entryProgress) * 2, 0.12); });
           } else {
-             g.position.x = lerp(g.position.x, tgtX.current + 1, 0.02); 
+            // Pendule large (2.8 unités d'amplitude * driftScale) + cartwheel périodique
+            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.8) * 2.8 * driftScale + baseDriftX, 0.04);
+            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(loopT * 1.6) * 0.35 + baseDriftY, 0.04);
+            spinAngle.current += delta * Math.abs(Math.sin(loopT * Math.PI / 6)) * 4.5;
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.7) * 0.4 + (spinAngle.current % (Math.PI * 2)) * 0.04, 0.06);
+            g.rotation.y = lerp(g.rotation.y, scenario.rotY + state.pointer.x * 1.1 + manualRot.current.y, 0.07);
+            g.rotation.x = lerp(g.rotation.x, -state.pointer.y * 0.5 + manualRot.current.x, 0.07);
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.06 + Math.abs(Math.sin(loopT * 2)) * 0.08, 0.05); });
           }
           break;
         }
-        case 'gravity_defy': {
-          const runX = Math.sin(t * 0.8) * 4.5;
-          g.position.x = lerp(g.position.x, runX, 0.1);
-          g.position.y = lerp(g.position.y, tgtY.current, 0.1);
-          g.position.z = lerp(g.position.z, 0, 0.1);
-          g.rotation.z = lerp(g.rotation.z, Math.PI, 0.1); 
-          const runDir = Math.cos(t * 0.8);
-          const baseRotY = runDir > 0 ? -Math.PI / 2 : Math.PI / 2;
-          g.rotation.y = lerp(g.rotation.y, baseRotY + manualRot.current.y, 0.1);
-          g.rotation.x = lerp(g.rotation.x, manualRot.current.x, 0.1);
+
+        // ── ABOUT : Salto arrière → figure en 8 3D + tête interactive ──────
+        case 'inspect': {
+          if (entryProgress < 1) {
+            spinAngle.current += delta * 6.5 * (1 - entryProgress * 0.6);
+            g.rotation.x = spinAngle.current; // backflip complet
+            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(entryProgress * Math.PI) * 3, 0.08);
+            g.position.z = lerp(g.position.z, -3 + entryProgress * 6, 0.07);
+          } else {
+            g.position.z = lerp(g.position.z, 3.0, 0.04);
+            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 1.2) * 2.0 * driftScale + baseDriftX, 0.05);
+            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(loopT * 2.4) * 0.55 + baseDriftY, 0.05);
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 1.2) * 0.5, 0.06);
+            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 0.7) * 0.3, 0.07);
+            g.rotation.x = lerp(g.rotation.x, Math.cos(loopT * 1.0) * 0.25 + finalRotX, 0.07);
+            if (armBones.headBone) {
+              const h = armBones.headBone as THREE.Bone;
+              h.rotation.y = lerp(h.rotation.y, state.pointer.x * 0.8, 0.09);
+              h.rotation.x = lerp(h.rotation.x, -state.pointer.y * 0.45 + 0.1, 0.09);
+            }
+            if (scannerRef.current) {
+              scannerTarget.position.set(state.pointer.x * 4.5, state.pointer.y * 4.5 - 1, 5);
+            }
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.12 + Math.abs(Math.sin(loopT * 2)) * 0.1, 0.06); });
+          }
           break;
         }
-        case 'sit_stealth': {
-          g.position.z = lerp(g.position.z, -3, 0.03); 
-          g.position.y = lerp(g.position.y, tgtY.current - 0.4, 0.05); 
-          g.rotation.x = lerp(g.rotation.x, -0.1, 0.05);
+
+        // ── SKILLS : Roue latérale continue + sauts de gymnaste ────────────
+        case 'combat_dance': {
+          const wheelSpeed = entryProgress < 1 ? 9 : 4.5;
+          spinAngle.current += delta * wheelSpeed;
+
+          if (entryProgress < 1) {
+            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(spinAngle.current * 0.3) * 3.5 * driftScale, 0.12);
+            g.position.y = lerp(g.position.y, tgtY.current + Math.abs(Math.sin(spinAngle.current * 0.5)) * 2.0, 0.1);
+          } else {
+            const cartwheelPhase = loopT % 4;
+            const jumpH = (cartwheelPhase > 1.0 && cartwheelPhase < 2.5)
+              ? Math.sin((cartwheelPhase - 1.0) / 1.5 * Math.PI) * 2.8 : 0;
+            
+            // Drift beaucoup plus élégant et ample (courbes douces composées)
+            const elegantDriftX = Math.sin(loopT * 0.8) * 4.0 * driftScale + Math.sin(loopT * 0.3) * 1.5 * driftScale;
+            const elegantDriftY = Math.cos(loopT * 1.6) * 0.8; 
+            
+            g.position.x = lerp(g.position.x, tgtX.current + elegantDriftX + baseDriftX, 0.08);
+            g.position.y = lerp(g.position.y, tgtY.current + jumpH + elegantDriftY + baseDriftY, 0.08);
+          }
+          // Ajout de mouvement en profondeur (axe Z) pour un effet 3D plus impressionnant
+          g.position.z = lerp(g.position.z, Math.sin(loopT * 1.2) * 1.5, 0.07);
+          
+          g.rotation.z = spinAngle.current; // cartwheel continu
+          
+          // Rotation combinée : vrilles subtiles pendant les sauts
+          g.rotation.y = lerp(g.rotation.y, Math.cos(spinAngle.current * 0.5) * 0.8 + Math.sin(loopT * 0.7) * 0.5 + manualRot.current.y, 0.08);
+          g.rotation.x = lerp(g.rotation.x, Math.sin(spinAngle.current) * 0.4 + Math.cos(loopT * 0.9) * 0.3 + manualRot.current.x, 0.08);
+          
+          if (armBones.leftUpperArm) {
+            const b = armBones.leftUpperArm as THREE.Bone;
+            b.rotation.x = lerp(b.rotation.x, Math.sin(spinAngle.current * 2) * 1.2, 0.12);
+          }
+          if (armBones.rightUpperArm) {
+            const b = armBones.rightUpperArm as THREE.Bone;
+            b.rotation.x = lerp(b.rotation.x, -Math.sin(spinAngle.current * 2) * 1.2, 0.12);
+          }
           materials.forEach(mat => {
-             mat.wireframe = true;
-             mat.opacity = lerp(mat.opacity, 0.15, 0.05);
-             mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.0, 0.05);
+            mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.5 + Math.abs(Math.sin(spinAngle.current * 2)) * 0.7, 0.12);
           });
           break;
         }
+
+        // ── EXPERIENCE : Flip avant → ninja dash + téléportation glitch ───
+        case 'dash': {
+          if (entryProgress < 1) {
+            spinAngle.current += delta * 8 * (1 - entryProgress * 0.5);
+            g.rotation.x = -spinAngle.current; // forward flip
+            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(entryProgress * Math.PI) * 2.5, 0.09);
+          } else {
+            const dc = loopT % 2.5;
+            if (dc < 0.06 && glitchTime.current <= 0) {
+              glitchTime.current = 0.6;
+              const sideDist = isMobile ? 3.5 : 5.5; // Moins loin sur mobile
+              g.position.x = Math.random() > 0.5 ? -sideDist : sideDist;
+            } else {
+              g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.5) * 1.5 * driftScale + baseDriftX, 0.03);
+            }
+            g.position.y = lerp(g.position.y, tgtY.current + Math.abs(Math.sin(loopT * 1.5)) * 0.6 + baseDriftY, 0.08);
+            g.rotation.x = lerp(g.rotation.x, -0.65 + Math.sin(loopT * 3) * 0.15 + manualRot.current.x, 0.1);
+            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 1.5) * 0.4, 0.09);
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 3) * 0.25, 0.08);
+          }
+          g.position.z = lerp(g.position.z, 0, 0.07);
+          if (armBones.leftUpperArm) {
+            const b = armBones.leftUpperArm as THREE.Bone;
+            b.rotation.x = lerp(b.rotation.x, Math.sin(t * 10) * 1.1, 0.13);
+            b.rotation.z = lerp(b.rotation.z, 0.35, 0.07);
+          }
+          if (armBones.rightUpperArm) {
+            const b = armBones.rightUpperArm as THREE.Bone;
+            b.rotation.x = lerp(b.rotation.x, -Math.sin(t * 10) * 1.1, 0.13);
+            b.rotation.z = lerp(b.rotation.z, -0.35, 0.07);
+          }
+          materials.forEach(mat => {
+            mat.emissiveIntensity = lerp(mat.emissiveIntensity, glitchTime.current > 0 ? 2.0 : 0.2, 0.13);
+          });
+          break;
+        }
+
+        // ── PROJECTS : Salto au plafond → course + pirouettes anti-grav ────
+        case 'gravity_defy': {
+          if (entryProgress < 1) {
+            spinAngle.current += delta * 7;
+            g.rotation.z = lerp(g.rotation.z, spinAngle.current, 0.15);
+            g.position.y = lerp(g.position.y, tgtY.current * entryProgress + (1 - entryProgress) * -2, 0.06);
+          } else {
+            const runX = Math.sin(loopT * 1.0) * 4.5 * driftScale;
+            g.position.x = lerp(g.position.x, runX + baseDriftX, 0.1);
+            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(loopT * 2.0) * 0.18 + baseDriftY, 0.09);
+            g.rotation.z = lerp(g.rotation.z, Math.PI, 0.06);
+            const dir = Math.cos(loopT * 1.0);
+            g.rotation.y = lerp(g.rotation.y, (dir > 0 ? -Math.PI / 2 : Math.PI / 2) + manualRot.current.y, 0.1);
+            // Pirouette toutes les 5s
+            if (loopT % 5 > 4) { g.rotation.y += delta * 8; }
+            g.rotation.x = lerp(g.rotation.x, Math.sin(loopT * 2.0) * 0.12 + manualRot.current.x, 0.07);
+          }
+          g.position.z = lerp(g.position.z, 0, 0.09);
+          materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.18 + Math.abs(Math.sin(loopT * 3)) * 0.3, 0.07); });
+          break;
+        }
+
+        // ── BLOGS : Descente Spiderman → patrouille + roulades furtives ────
+        case 'sit_stealth': {
+          if (entryProgress < 1) {
+            g.position.y = lerp(g.position.y, tgtY.current + 8 * (1 - entryProgress * entryProgress) - 0.4, 0.09);
+            spinAngle.current += delta * 5 * (1 - entryProgress);
+            g.rotation.z = spinAngle.current; // roulade d'atterrissage
+            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(spinAngle.current) * 1.5 * driftScale, 0.07);
+          } else {
+            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.5) * 2.2 * driftScale + baseDriftX, 0.04);
+            g.position.y = lerp(g.position.y, tgtY.current - 0.4 + Math.sin(loopT * 0.8) * 0.2 + baseDriftY, 0.04);
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.4) * 0.18, 0.04);
+            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 0.7) * 0.5, 0.05);
+            g.rotation.x = lerp(g.rotation.x, 0.12 + Math.sin(loopT * 0.3) * 0.1, 0.04);
+            if (armBones.headBone) {
+              const h = armBones.headBone as THREE.Bone;
+              h.rotation.y = lerp(h.rotation.y, Math.sin(loopT * 0.5) * 0.9, 0.05);
+              h.rotation.x = lerp(h.rotation.x, 0.15, 0.04);
+            }
+          }
+          g.position.z = lerp(g.position.z, -2.0, 0.04);
+          materials.forEach(mat => {
+            mat.wireframe = true;
+            mat.opacity = lerp(mat.opacity, 0.10 + Math.abs(Math.sin(loopT * 2.5)) * 0.08, 0.04);
+            mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.2 + Math.abs(Math.sin(loopT * 4)) * 0.45, 0.08);
+          });
+          break;
+        }
+
+        // ── CONTACT : Pirouette en lévitation → pose Iron Man arc reactor ──
         case 'transmit': {
-          g.position.z = lerp(g.position.z, 1, 0.05);
-          g.position.y = lerp(g.position.y, tgtY.current + 0.5 + Math.sin(t * 2) * 0.1, 0.05);
-          g.rotation.x = lerp(g.rotation.x, -0.1, 0.05); 
+          if (entryProgress < 1) {
+            spinAngle.current += delta * 6 * (1 - entryProgress * 0.5);
+            g.rotation.y = spinAngle.current; // pirouette Y complète
+            g.position.y = lerp(g.position.y, tgtY.current - 6 * (1 - entryProgress) + 0.5, 0.1);
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, (1 - entryProgress) * 2.5, 0.14); });
+          } else {
+            g.position.y = lerp(g.position.y, tgtY.current + 0.7 + Math.sin(loopT * 1.8) * 0.2 + baseDriftY, 0.05);
+            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.6) * 0.8 * driftScale + baseDriftX, 0.04);
+            g.rotation.y = lerp(g.rotation.y, scenario.rotY + state.pointer.x * 0.5 + Math.sin(loopT * 0.4) * 0.3 + manualRot.current.y, 0.07);
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.9) * 0.1, 0.05);
+            g.rotation.x = lerp(g.rotation.x, -0.2 + Math.sin(loopT * 0.5) * 0.1, 0.05);
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.55 + Math.abs(Math.sin(loopT * 2.5)) * 0.55, 0.07); });
+          }
+          g.position.z = lerp(g.position.z, 1.5, 0.04);
+          if (armBones.leftUpperArm) {
+            const b = armBones.leftUpperArm as THREE.Bone;
+            b.rotation.z = lerp(b.rotation.z, 1.55 + Math.sin(loopT * 3) * 0.06, 0.08);
+            b.rotation.x = lerp(b.rotation.x, -0.25, 0.07);
+          }
+          if (armBones.rightUpperArm) {
+            const b = armBones.rightUpperArm as THREE.Bone;
+            b.rotation.z = lerp(b.rotation.z, -1.55 - Math.sin(loopT * 3) * 0.06, 0.08);
+            b.rotation.x = lerp(b.rotation.x, -0.25, 0.07);
+          }
+          if (armBones.leftForeArm) {
+            const b = armBones.leftForeArm as THREE.Bone;
+            b.rotation.z = lerp(b.rotation.z, 0.35 + Math.sin(loopT * 4) * 0.08, 0.07);
+          }
+          if (armBones.rightForeArm) {
+            const b = armBones.rightForeArm as THREE.Bone;
+            b.rotation.z = lerp(b.rotation.z, -0.35 - Math.sin(loopT * 4) * 0.08, 0.07);
+          }
           break;
         }
-        case 'jump': {
-          // Géré par la physique au-dessus - rien à faire ici
-          break;
-        }
+
+        case 'jump': { break; }
       }
-      
-      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump'].includes(scenario.motion)) {
-         g.position.z = lerp(g.position.z, 0, 0.05);
+
+      if (!['inspect', 'sit_stealth', 'combat_dance', 'transmit', 'jump', 'landing', 'dash', 'gravity_defy'].includes(scenario.motion)) {
+        g.position.z = lerp(g.position.z, 0, 0.05);
       }
     }
   });
@@ -621,7 +810,7 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     <group ref={grp}>
       <group ref={meshGroup}>
         {/* Le modèle "Soldier" utilisé comme un Robot */}
-        <primitive object={clone} scale={1.3} />
+        <primitive object={clone} scale={1.4} />
         
         {/* Hitbox invisible pour optimiser le raycasting */}
         <mesh ref={hitboxRef} position={[0, 1, 0]} visible={false}>
@@ -859,18 +1048,22 @@ export function SpatialAnomaly() {
 
   // Priorité : voix > texte > section du site
   const scenario = useMemo(() => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const isTablet = typeof window !== 'undefined' && window.innerWidth < 1024;
     const updated = { ...baseScenario };
-    
-    // On mobile, center the robot
+
+    // Sur mobile : centrage horizontal + descendre le robot
     if (isMobile) {
       updated.x = 0;
-      updated.y = -1.2; // Move up a bit on mobile to be more visible
+      updated.y = -1.5;  // Plus bas pour ne pas cacher le globe
+    } else if (isTablet) {
+      updated.x = updated.x * 0.6; // Légèrement centré sur tablette
+      updated.y = updated.y - 0.2;
     }
 
-    const activeAnim = voiceAnim ?? textAnim;
+    const activeAnim   = voiceAnim  ?? textAnim;
     const activeMotion = voiceMotion ?? textMotion;
-    if (activeAnim) updated.anim = activeAnim;
+    if (activeAnim)   updated.anim   = activeAnim;
     if (activeMotion) updated.motion = activeMotion;
     return updated as Scenario;
   }, [baseScenario, voiceAnim, voiceMotion, textAnim, textMotion]);
@@ -1238,6 +1431,7 @@ export function SpatialAnomaly() {
           toneMappingExposure: 1.5,
         }}
       >
+        <MobileCameraSetup />
         <ambientLight intensity={0.8} />
         <Suspense fallback={null}>
           <CinematicRobot scenario={scenario} audio={audio} />

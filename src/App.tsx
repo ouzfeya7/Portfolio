@@ -27,11 +27,6 @@ gsap.registerPlugin(ScrollTrigger);
 // Detect if user prefers reduced motion (WCAG 2.1)
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Detect mobile / touch device
-const isMobileDevice = () =>
-  window.innerWidth < 1024 ||
-  'ontouchstart' in window ||
-  navigator.maxTouchPoints > 0;
 
 function App() {
   useEffect(() => {
@@ -64,7 +59,6 @@ function App() {
     };
   }, []);
 
-  const isMobile = isMobileDevice();
 
   return (
     <div

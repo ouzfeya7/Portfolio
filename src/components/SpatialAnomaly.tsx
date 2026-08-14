@@ -621,11 +621,11 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
           g.rotation.z = lerp(g.rotation.z, -0.2, 0.05);
           
           // Lever une jambe (on cible l'os de la jambe gauche s'il existe)
-          let leftLeg: THREE.Bone | null = null;
-          let leftKnee: THREE.Bone | null = null;
+          let leftLeg: any = null;
+          let leftKnee: any = null;
           clone.traverse((obj) => {
-             if (obj.name === 'UpperLeg.L') leftLeg = obj as THREE.Bone;
-             if (obj.name === 'LowerLeg.L') leftKnee = obj as THREE.Bone;
+             if (obj.name === 'UpperLeg.L') leftLeg = obj;
+             if (obj.name === 'LowerLeg.L') leftKnee = obj;
           });
           
           if (leftLeg) {
@@ -749,7 +749,7 @@ function parseCommand(raw: string): { anim: string | null; motion: string | null
   return { anim: null, motion: null, feedback: 'UNKNOWN', intent: 'UNKNOWN' };
 }
 
-function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | undefined) {
+function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | null | undefined) {
   const [voiceAnim, setVoiceAnim] = useState<string | null>(null);
   const [voiceMotion, setVoiceMotion] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
@@ -862,7 +862,7 @@ function useVoiceCommands(addLog: (sender: 'USER'|'ROBOT', text: string) => void
 }
 
 // --- Hook pour les commandes texte ---
-function useTextCommand(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | undefined) {
+function useTextCommand(addLog: (sender: 'USER'|'ROBOT', text: string) => void, speak: (intent: string) => string | null | undefined) {
   const [textInput, setTextInput] = useState('');
   const [textAnim, setTextAnim] = useState<string | null>(null);
   const [textMotion, setTextMotion] = useState<string | null>(null);

@@ -59,6 +59,120 @@ function MobileCameraSetup() {
   return null;
 }
 
+export const joystickRef = { current: { x: 0, y: 0, active: false } };
+
+// ─── COMPOSANT ANALOGIQUE (JOYSTICK) ─────────────────────────────────────────
+function VirtualJoystick() {
+  const baseRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    const base = baseRef.current;
+    const stick = stickRef.current;
+    if (!base || !stick) return;
+
+    let isDragging = false;
+    const maxDist = 30; // Rayon max du joystick (px)
+
+    const updateStick = (clientX: number, clientY: number) => {
+      const rect = base.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxDist) {
+        dx = (dx / dist) * maxDist;
+        dy = (dy / dist) * maxDist;
+      }
+
+      stick.style.transform = `translate(${dx}px, ${dy}px)`;
+      
+      joystickRef.current = {
+        x: dx / maxDist,
+        y: dy / maxDist,
+        active: true,
+      };
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      setActive(true);
+      base.setPointerCapture(e.pointerId);
+      updateStick(e.clientX, e.clientY);
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDragging) return;
+      updateStick(e.clientX, e.clientY);
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      isDragging = false;
+      setActive(false);
+      base.releasePointerCapture(e.pointerId);
+      stick.style.transform = `translate(0px, 0px)`;
+      joystickRef.current = { x: 0, y: 0, active: false };
+    };
+
+    base.addEventListener('pointerdown', onPointerDown);
+    base.addEventListener('pointermove', onPointerMove);
+    base.addEventListener('pointerup', onPointerUp);
+    base.addEventListener('pointercancel', onPointerUp);
+
+    return () => {
+      base.removeEventListener('pointerdown', onPointerDown);
+      base.removeEventListener('pointermove', onPointerMove);
+      base.removeEventListener('pointerup', onPointerUp);
+      base.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, []);
+
+  return (
+    <div 
+      style={{
+        position: 'absolute',
+        bottom: '20px',
+        left: '20px',
+        width: '80px',
+        height: '80px',
+        borderRadius: '50%',
+        background: 'rgba(0, 240, 255, 0.1)',
+        border: '1px solid rgba(0, 240, 255, 0.3)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        touchAction: 'none',
+        zIndex: 1000,
+        opacity: active ? 1 : 0.6,
+        transition: 'opacity 0.2s',
+        pointerEvents: 'auto',
+      }}
+      ref={baseRef}
+    >
+      <div 
+        ref={stickRef}
+        style={{
+          width: '40px',
+          height: '40px',
+          borderRadius: '50%',
+          background: 'rgba(0, 240, 255, 0.5)',
+          boxShadow: '0 0 10px rgba(0,240,255,0.8)',
+          pointerEvents: 'none',
+          transition: active ? 'none' : 'transform 0.2s ease-out',
+        }}
+      />
+    </div>
+  );
+}
+
 function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio>, activePose: (PoseTarget & { label: string; emoji: string }) | null }) {
   const grp = useRef<THREE.Group>(null);
   const meshGroup = useRef<THREE.Group>(null);
@@ -539,6 +653,15 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
       m.scale.z = lerp(m.scale.z, 1, 0.14);
     }
 
+    // ─── Joystick Move Logic ─────────────────────────────────────────
+    if (joystickRef.current.active) {
+      isManuallyPositioned.current = true;
+      const speed = isRunAnim ? 3.0 : 1.5;
+      manualPos.current.x += joystickRef.current.x * speed * delta;
+      // Inverser Y car le joystick vers le haut = Y négatif, mais 3D vers le haut = Y positif
+      manualPos.current.y -= joystickRef.current.y * speed * delta;
+    }
+
     // --- POSITIONS (ignorer Y si on est en saut physique) ---
     if (scenario.motion !== 'dash' && scenario.motion !== 'gravity_defy' && !jumpActive.current) {
        if (isManuallyPositioned.current) {
@@ -554,7 +677,7 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
     
     // Décroissance douce de la manipulation si on ne clique plus (effet ressort élastique)
     // Ne s'applique que si le robot n'a pas été figé manuellement (double-clic)
-    if (!dragRef.current.active && !isManuallyPositioned.current) {
+    if (!dragRef.current.active && !joystickRef.current.active && !isManuallyPositioned.current) {
        manualRot.current.x = lerp(manualRot.current.x, 0, 0.03);
        manualRot.current.y = lerp(manualRot.current.y, 0, 0.03);
        manualPos.current.x = lerp(manualPos.current.x, 0, 0.02);
@@ -2005,7 +2128,8 @@ export function SpatialAnomaly() {
         </div>
       )}
 
-
+      {/* Analog Joystick */}
+      <VirtualJoystick />
 
       <Canvas
         style={{ pointerEvents: 'none' }}

@@ -228,66 +228,90 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       dragRef.current.lastY = clientY;
     };
 
+    const activePointers = new Map<number, { x: number; y: number }>();
 
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return; // Laisse les events touch dédiés gérer le mobile
-      handleDown(e.clientX, e.clientY, e.target, e.button === 2);
-    };
-    
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
-      handleMove(e.clientX, e.clientY);
-    };
-    
-    const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length < 2) return; // 1 doigt = scroll natif, on ne touche à rien
-      // 2 doigts = manipulation du robot
-      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      // Raycasting depuis le centre des 2 doigts
-      const nx = (cx / window.innerWidth) * 2 - 1;
-      const ny = -(cy / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
-      if (hitboxRef.current) {
-        const intersects = raycaster.intersectObject(hitboxRef.current);
-        if (intersects.length > 0) {
-          isDraggingMesh.current = true;
-          dragMode.current = 'translate'; // 2 doigts sur le robot = déplacement
-        } else {
-          isDraggingMesh.current = false;
-          dragMode.current = 'rotate'; // 2 doigts ailleurs = rotation
+    const onPointerDown = (e: PointerEvent) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      // Si c'est la souris (clic normal)
+      if (e.pointerType === 'mouse') {
+        handleDown(e.clientX, e.clientY, e.target as HTMLElement, e.button === 2);
+        return;
+      }
+
+      // Si c'est le tactile et qu'on a au moins 2 doigts
+      if (e.pointerType === 'touch' && activePointers.size >= 2) {
+        const pts = Array.from(activePointers.values());
+        const cx = (pts[0].x + pts[1].x) / 2;
+        const cy = (pts[0].y + pts[1].y) / 2;
+        
+        // Raycasting depuis le centre des 2 doigts
+        const nx = (cx / window.innerWidth) * 2 - 1;
+        const ny = -(cy / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+        
+        if (hitboxRef.current) {
+          const intersects = raycaster.intersectObject(hitboxRef.current);
+          if (intersects.length > 0) {
+            isDraggingMesh.current = true;
+            dragMode.current = 'translate';
+          } else {
+            isDraggingMesh.current = false;
+            dragMode.current = 'rotate';
+          }
         }
+        
+        if (!isManuallyPositioned.current) {
+          isManuallyPositioned.current = true;
+          manualPos.current.x = grp.current?.position.x || tgtX.current;
+          manualPos.current.y = grp.current?.position.y || tgtY.current;
+          manualRot.current.y = grp.current?.rotation.y || scenario.rotY;
+          manualRot.current.x = grp.current?.rotation.x || 0;
+        }
+        dragRef.current = { active: true, lastX: cx, lastY: cy };
       }
-      if (!isManuallyPositioned.current) {
-        isManuallyPositioned.current = true;
-        manualPos.current.x = grp.current?.position.x || tgtX.current;
-        manualPos.current.y = grp.current?.position.y || tgtY.current;
-        manualRot.current.y = grp.current?.rotation.y || scenario.rotY;
-        manualRot.current.x = grp.current?.rotation.x || 0;
-      }
-      dragRef.current = { active: true, lastX: cx, lastY: cy };
-      // Bloquer le pinch-zoom du navigateur via CSS (seule méthode fiable avec passive listeners)
-      document.body.style.touchAction = 'none';
     };
-    
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length < 2) return;
-      // NOTE: Pas de e.preventDefault() ici car le listener est passif (requis pour scroll 1-doigt)
-      // Le pinch-zoom est bloqué via CSS touch-action: none sur body (voir onTouchStart)
-      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      if (!dragRef.current.active) return;
-      const dx = cx - dragRef.current.lastX;
-      const dy = cy - dragRef.current.lastY;
-      if (isDraggingMesh.current && dragMode.current === 'translate') {
-        manualPos.current.x += dx * 0.015;
-        manualPos.current.y -= dy * 0.015;
-      } else {
-        manualRot.current.y += dx * 0.01;
-        manualRot.current.x += dy * 0.01;
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
-      dragRef.current.lastX = cx;
-      dragRef.current.lastY = cy;
+
+      if (e.pointerType === 'mouse') {
+        handleMove(e.clientX, e.clientY);
+        return;
+      }
+
+      // Interaction tactile à 2 doigts
+      if (e.pointerType === 'touch' && activePointers.size >= 2 && dragRef.current.active) {
+        const pts = Array.from(activePointers.values());
+        const cx = (pts[0].x + pts[1].x) / 2;
+        const cy = (pts[0].y + pts[1].y) / 2;
+
+        const dx = cx - dragRef.current.lastX;
+        const dy = cy - dragRef.current.lastY;
+
+        if (isDraggingMesh.current && dragMode.current === 'translate') {
+          manualPos.current.x += dx * 0.015;
+          manualPos.current.y -= dy * 0.015;
+        } else {
+          manualRot.current.y += dx * 0.01;
+          manualRot.current.x += dy * 0.01;
+        }
+
+        dragRef.current.lastX = cx;
+        dragRef.current.lastY = cy;
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      
+      if (e.pointerType === 'mouse' || activePointers.size < 2) {
+        dragRef.current.active = false;
+        isDraggingMesh.current = false;
+        document.body.style.cursor = 'none';
+      }
     };
 
     const handleDoubleClick = (e: MouseEvent) => {
@@ -322,6 +346,9 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     };
 
     const handleWheel = (e: WheelEvent) => {
+      // Sur mobile, ne jamais bloquer le scroll !
+      if (typeof window !== 'undefined' && 'ontouchstart' in window) return;
+
       const x = (e.clientX / window.innerWidth) * 2 - 1;
       const y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(new THREE.Vector2(x, y), camera);
@@ -353,32 +380,19 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       }
     };
 
-    const handleUpWithTouchRestore = () => {
-      dragRef.current.active = false;
-      isDraggingMesh.current = false;
-      document.body.style.cursor = 'none';
-      // Restaurer le scroll 1-doigt après manipulation 2-doigts
-      document.body.style.touchAction = 'pan-y';
-    };
-
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', handleUpWithTouchRestore);
-    // Passive: OBLIGATOIRE pour que le scroll 1-doigt fonctionne sur iOS Safari
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', handleUpWithTouchRestore, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     window.addEventListener('dblclick', handleDoubleClick);
     window.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('contextmenu', handleContextMenu);
     
     return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', handleUpWithTouchRestore);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', handleUpWithTouchRestore);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('dblclick', handleDoubleClick);
       window.removeEventListener('wheel', handleWheel);
       window.removeEventListener('contextmenu', handleContextMenu);

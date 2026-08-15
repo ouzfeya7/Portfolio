@@ -33,6 +33,11 @@ function App() {
     // ── Skip smooth scroll if user prefers reduced motion ──────────────
     if (prefersReducedMotion) return;
 
+    const isTouchDevice = typeof window !== 'undefined' && 'ontouchstart' in window;
+    
+    // ── Bypass Lenis entirely on touch devices for perfect native scroll ──
+    if (isTouchDevice) return;
+
     const lenis = new Lenis({
       duration: 1.2,
       // Exponential easing: feels natural, decelerates at the end
@@ -42,10 +47,6 @@ function App() {
       smoothWheel: true,
       wheelMultiplier: 1,
       touchMultiplier: 2,
-      // Sur mobile, on laisse le scroll natif pour éviter les blocages
-      ...(typeof window !== 'undefined' && 'ontouchstart' in window ? {
-        smoothTouch: false,
-      } : {}),
     });
 
     // ── Sync Lenis with GSAP ScrollTrigger ────────────────────────────

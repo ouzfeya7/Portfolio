@@ -265,24 +265,25 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
       const pts = Array.from(activePointers.values());
 
       if (pts.length === 1) {
-        // ── 1 doigt = ROTATION ─────────────────────────────────────────────
+        // ── 1 doigt = TRANSLATION (déplacement) ─────────────────────────────
         const dx = e.clientX - prev.x;
         const dy = e.clientY - prev.y;
-        manualRot.current.y += dx * 0.012;
-        manualRot.current.x += dy * 0.012;
+        manualPos.current.x += dx * 0.012;
+        manualPos.current.y -= dy * 0.012;
         e.preventDefault();
       } else if (pts.length >= 2) {
-        // ── 2 doigts = TRANSLATION + PINCH (zoom) ─────────────────────────
+        // ── 2 doigts = ROTATION + PINCH (zoom) ─────────────────────────
         const [p0, p1] = pts;
         const cx = (p0.x + p1.x) / 2;
         const cy = (p0.y + p1.y) / 2;
 
         const dx = cx - dragRef.current.lastX;
         const dy = cy - dragRef.current.lastY;
-        manualPos.current.x += dx * 0.012;
-        manualPos.current.y -= dy * 0.012;
+        // Rotation avec le pivot à 2 doigts
+        manualRot.current.y += dx * 0.012;
+        manualRot.current.x += dy * 0.012;
 
-        // Pinch to scale (optionnel)
+        // Pinch to scale
         const curDist  = Math.hypot(p1.x - p0.x, p1.y - p0.y);
         const prevDist = (dragRef.current as any).prevPinchDist as number | undefined;
         if (prevDist && prevDist > 0) {

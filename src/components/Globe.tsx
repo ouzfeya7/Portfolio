@@ -440,7 +440,7 @@ function useGlobeDrag() {
 // ─── Main export ──────────────────────────────────────────────────────────────
 export function Globe() {
   const { topLanguages } = useGithub();
-  const { wrapRef, dragRef, velRef } = useGlobeDrag();
+  const { wrapRef, dragRef, velRef, rotDelta } = useGlobeDrag();
 
   const combinedSkillsData = useMemo(() => {
     const base = [...defaultSkillsData];

@@ -356,6 +356,7 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
       window.removeEventListener('dblclick',      onDblClick);
       window.removeEventListener('wheel',         onWheel);
       window.removeEventListener('contextmenu',   onContextMenu);
+      document.body.style.touchAction = 'pan-y';
     };
   }, [camera, raycaster]);
 

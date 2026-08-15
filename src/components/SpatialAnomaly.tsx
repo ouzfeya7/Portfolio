@@ -642,9 +642,9 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       const isMobile = window.innerWidth < 768;
       const driftScale = isMobile ? 0.35 : 1.0;
 
-      // Dérive de base : le robot ne s'arrête JAMAIS complètement
-      const baseDriftX = Math.sin(t * 0.28) * 0.18 * driftScale;
-      const baseDriftY = Math.cos(t * 0.41) * 0.07;
+      // Dérive de base : lente, organique, presque imperceptible — comme une respiration
+      const baseDriftX = Math.sin(t * 0.18) * 0.10 * driftScale;
+      const baseDriftY = Math.cos(t * 0.27) * 0.05;
 
       if (scannerRef.current) {
         scannerRef.current.intensity = scenario.motion === 'inspect' ? 18 : 0;
@@ -655,216 +655,255 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       // ════════════════════════════════════════════════════════════════════
       switch (scenario.motion) {
 
-        // ── HERO : Chute depuis le ciel → pendule géant + cartwheel ────────
+        // ── HERO : Entrée majestueuse depuis le ciel → flottement noble ──────
         case 'landing': {
           if (entryProgress < 1) {
-            g.position.y = lerp(g.position.y, tgtY.current + 10 * (1 - entryProgress * entryProgress), 0.1);
-            g.rotation.x = lerp(g.rotation.x, (1 - entryProgress) * -1.2, 0.1);
-            g.rotation.z = lerp(g.rotation.z, (1 - entryProgress) * Math.PI * 2, 0.12);
-            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, (1 - entryProgress) * 2, 0.12); });
+            // Chute élégante avec accélération naturelle
+            const fallEase = 1 - Math.pow(1 - entryProgress, 3);
+            g.position.y = lerp(g.position.y, tgtY.current + 8 * (1 - fallEase), 0.06);
+            g.rotation.x = lerp(g.rotation.x, (1 - entryProgress) * -0.6, 0.06);
+            g.rotation.z = lerp(g.rotation.z, (1 - entryProgress) * 0.3, 0.05);
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, (1 - entryProgress) * 1.2, 0.06); });
           } else {
-            // Pendule large (2.8 unités d'amplitude * driftScale) + cartwheel périodique
-            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.8) * 2.8 * driftScale + baseDriftX, 0.04);
-            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(loopT * 1.6) * 0.35 + baseDriftY, 0.04);
-            spinAngle.current += delta * Math.abs(Math.sin(loopT * Math.PI / 6)) * 4.5;
-            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.7) * 0.4 + (spinAngle.current % (Math.PI * 2)) * 0.04, 0.06);
-            g.rotation.y = lerp(g.rotation.y, scenario.rotY + state.pointer.x * 1.1 + manualRot.current.y, 0.07);
-            g.rotation.x = lerp(g.rotation.x, -state.pointer.y * 0.5 + manualRot.current.x, 0.07);
-            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.06 + Math.abs(Math.sin(loopT * 2)) * 0.08, 0.05); });
+            // Dérive ample et ondulante — comme une méduse dans l'espace
+            const driftX = Math.sin(loopT * 0.45) * 1.8 * driftScale
+                         + Math.sin(loopT * 0.17) * 0.8 * driftScale;
+            const driftY = Math.sin(loopT * 0.6) * 0.18 + Math.cos(loopT * 0.35) * 0.09;
+            g.position.x = lerp(g.position.x, tgtX.current + driftX + baseDriftX, 0.025);
+            g.position.y = lerp(g.position.y, tgtY.current + driftY + baseDriftY, 0.025);
+            // Inclinaison gracieuse qui suit le déplacement
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.45) * 0.12, 0.03);
+            g.rotation.y = lerp(g.rotation.y, scenario.rotY + state.pointer.x * 0.9 + manualRot.current.y, 0.04);
+            g.rotation.x = lerp(g.rotation.x, -state.pointer.y * 0.35 + Math.sin(loopT * 0.3) * 0.08 + manualRot.current.x, 0.04);
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.04 + Math.abs(Math.sin(loopT * 1.2)) * 0.06, 0.03); });
           }
           break;
         }
 
-        // ── ABOUT : Salto arrière → figure en 8 3D + tête interactive ──────
+        // ── ABOUT : Entrée fluide → promenade poétique en 8, regard interactif ──
         case 'inspect': {
           if (entryProgress < 1) {
-            spinAngle.current += delta * 6.5 * (1 - entryProgress * 0.6);
-            g.rotation.x = spinAngle.current; // backflip complet
-            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(entryProgress * Math.PI) * 3, 0.08);
-            g.position.z = lerp(g.position.z, -3 + entryProgress * 6, 0.07);
+            // Montée douce depuis le bas avec fade-in
+            g.position.y = lerp(g.position.y, tgtY.current + 3 * (1 - entryProgress), 0.04);
+            g.rotation.x = lerp(g.rotation.x, (1 - entryProgress) * 0.4, 0.04);
+            g.position.z = lerp(g.position.z, 2.5 * entryProgress, 0.04);
           } else {
-            g.position.z = lerp(g.position.z, 3.0, 0.04);
-            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 1.2) * 2.0 * driftScale + baseDriftX, 0.05);
-            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(loopT * 2.4) * 0.55 + baseDriftY, 0.05);
-            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 1.2) * 0.5, 0.06);
-            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 0.7) * 0.3, 0.07);
-            g.rotation.x = lerp(g.rotation.x, Math.cos(loopT * 1.0) * 0.25 + finalRotX, 0.07);
+            // Figure en 8 douce composée de deux sinus déphasés
+            const path8X = Math.sin(loopT * 0.5) * 1.6 * driftScale;
+            const path8Y = Math.sin(loopT * 1.0) * 0.3;  // fréquence double = lemniscate
+            g.position.z = lerp(g.position.z, 2.5, 0.025);
+            g.position.x = lerp(g.position.x, tgtX.current + path8X + baseDriftX, 0.03);
+            g.position.y = lerp(g.position.y, tgtY.current + path8Y + baseDriftY, 0.03);
+            // Inclinaison latérale qui suit la courbe (comme un cycliste en virage)
+            g.rotation.z = lerp(g.rotation.z, -Math.cos(loopT * 0.5) * 0.14, 0.03);
+            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 0.5) * 0.25, 0.04);
+            g.rotation.x = lerp(g.rotation.x, Math.sin(loopT * 0.7) * 0.12 + finalRotX, 0.04);
             if (armBones.headBone) {
               const h = armBones.headBone as THREE.Bone;
-              h.rotation.y = lerp(h.rotation.y, state.pointer.x * 0.8, 0.09);
-              h.rotation.x = lerp(h.rotation.x, -state.pointer.y * 0.45 + 0.1, 0.09);
+              h.rotation.y = lerp(h.rotation.y, state.pointer.x * 0.65, 0.06);
+              h.rotation.x = lerp(h.rotation.x, -state.pointer.y * 0.35 + 0.1, 0.06);
             }
             if (scannerRef.current) {
               scannerTarget.position.set(state.pointer.x * 4.5, state.pointer.y * 4.5 - 1, 5);
             }
-            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.12 + Math.abs(Math.sin(loopT * 2)) * 0.1, 0.06); });
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.08 + Math.abs(Math.sin(loopT * 1.4)) * 0.08, 0.04); });
           }
           break;
         }
 
-        // ── SKILLS : Roue latérale continue + sauts de gymnaste ────────────
+        // ── SKILLS : Chorégraphie acrobatique — spirale + grand jeté + retour doux ─
         case 'combat_dance': {
-          const wheelSpeed = entryProgress < 1 ? 9 : 4.5;
-          spinAngle.current += delta * wheelSpeed;
+          // Vitesse de rotation rythmique et douce comme un toupie de ballet
+          const targetWheelSpeed = entryProgress < 1 ? 3.5 : 1.8;
+          spinAngle.current += delta * targetWheelSpeed;
 
           if (entryProgress < 1) {
-            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(spinAngle.current * 0.3) * 3.5 * driftScale, 0.12);
-            g.position.y = lerp(g.position.y, tgtY.current + Math.abs(Math.sin(spinAngle.current * 0.5)) * 2.0, 0.1);
+            // Entrée spirale depuis le côté, décélération naturelle
+            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(spinAngle.current) * 2.5 * driftScale, 0.07);
+            g.position.y = lerp(g.position.y, tgtY.current + Math.abs(Math.sin(spinAngle.current * 0.5)) * 1.5 * (1 - entryProgress), 0.06);
           } else {
-            const cartwheelPhase = loopT % 4;
-            const jumpH = (cartwheelPhase > 1.0 && cartwheelPhase < 2.5)
-              ? Math.sin((cartwheelPhase - 1.0) / 1.5 * Math.PI) * 2.8 : 0;
+            // Grand jeté : saut périodique toutes les 6s, avec montée et retombée naturelle
+            const jetPhase = loopT % 6;
+            const jumpH = (jetPhase > 2.0 && jetPhase < 4.5)
+              ? Math.sin((jetPhase - 2.0) / 2.5 * Math.PI) * 1.8 : 0;
             
-            // Drift beaucoup plus élégant et ample (courbes douces composées)
-            const elegantDriftX = Math.sin(loopT * 0.8) * 4.0 * driftScale + Math.sin(loopT * 0.3) * 1.5 * driftScale;
-            const elegantDriftY = Math.cos(loopT * 1.6) * 0.8; 
-            
-            g.position.x = lerp(g.position.x, tgtX.current + elegantDriftX + baseDriftX, 0.08);
-            g.position.y = lerp(g.position.y, tgtY.current + jumpH + elegantDriftY + baseDriftY, 0.08);
+            // Dérive latérale comme un danseur qui trace de larges courbes élégantes
+            const sweepX = Math.sin(loopT * 0.35) * 2.2 * driftScale
+                         + Math.sin(loopT * 0.12) * 0.9 * driftScale;
+            const sweepY = Math.cos(loopT * 0.55) * 0.22;
+
+            g.position.x = lerp(g.position.x, tgtX.current + sweepX + baseDriftX, 0.035);
+            g.position.y = lerp(g.position.y, tgtY.current + jumpH + sweepY + baseDriftY, 0.04);
           }
-          // Ajout de mouvement en profondeur (axe Z) pour un effet 3D plus impressionnant
-          g.position.z = lerp(g.position.z, Math.sin(loopT * 1.2) * 1.5, 0.07);
+
+          // Profondeur rythmique mais douce
+          g.position.z = lerp(g.position.z, Math.sin(loopT * 0.6) * 0.8, 0.03);
           
-          g.rotation.z = spinAngle.current; // cartwheel continu
+          // Rotation pirouette continue mais lente et gracieuse
+          g.rotation.z = lerp(g.rotation.z, spinAngle.current, 0.07);
           
-          // Rotation combinée : vrilles subtiles pendant les sauts
-          g.rotation.y = lerp(g.rotation.y, Math.cos(spinAngle.current * 0.5) * 0.8 + Math.sin(loopT * 0.7) * 0.5 + manualRot.current.y, 0.08);
-          g.rotation.x = lerp(g.rotation.x, Math.sin(spinAngle.current) * 0.4 + Math.cos(loopT * 0.9) * 0.3 + manualRot.current.x, 0.08);
+          // Body tilt suit la rotation avec délicatesse
+          g.rotation.y = lerp(g.rotation.y, Math.cos(spinAngle.current * 0.4) * 0.5 + Math.sin(loopT * 0.4) * 0.3 + manualRot.current.y, 0.04);
+          g.rotation.x = lerp(g.rotation.x, Math.sin(spinAngle.current * 0.6) * 0.25 + manualRot.current.x, 0.04);
           
+          // Bras ouverts comme un danseur — amples et libres
           if (armBones.leftUpperArm) {
             const b = armBones.leftUpperArm as THREE.Bone;
-            b.rotation.x = lerp(b.rotation.x, Math.sin(spinAngle.current * 2) * 1.2, 0.12);
+            b.rotation.x = lerp(b.rotation.x, Math.sin(spinAngle.current) * 0.9, 0.06);
+            b.rotation.z = lerp(b.rotation.z, 0.8 + Math.cos(spinAngle.current) * 0.4, 0.06);
           }
           if (armBones.rightUpperArm) {
             const b = armBones.rightUpperArm as THREE.Bone;
-            b.rotation.x = lerp(b.rotation.x, -Math.sin(spinAngle.current * 2) * 1.2, 0.12);
+            b.rotation.x = lerp(b.rotation.x, -Math.sin(spinAngle.current) * 0.9, 0.06);
+            b.rotation.z = lerp(b.rotation.z, -0.8 - Math.cos(spinAngle.current) * 0.4, 0.06);
           }
           materials.forEach(mat => {
-            mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.5 + Math.abs(Math.sin(spinAngle.current * 2)) * 0.7, 0.12);
+            // Lueur pulsante rythmée sur les temps forts de la pirouette
+            mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.15 + Math.abs(Math.sin(spinAngle.current * 1.5)) * 0.35, 0.05);
           });
           break;
         }
 
-        // ── EXPERIENCE : Flip avant → ninja dash + téléportation glitch ───
+        // ── EXPERIENCE : Entrée en glissade → course fluide + inclinaison pilote ─
         case 'dash': {
           if (entryProgress < 1) {
-            spinAngle.current += delta * 8 * (1 - entryProgress * 0.5);
-            g.rotation.x = -spinAngle.current; // forward flip
-            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(entryProgress * Math.PI) * 2.5, 0.09);
+            // Arrivée en glissade depuis la droite — décélération naturelle
+            const slideEase = 1 - Math.pow(1 - entryProgress, 2);
+            g.position.x = lerp(g.position.x, tgtX.current + (1 - slideEase) * 5 * driftScale, 0.05);
+            g.rotation.x = lerp(g.rotation.x, -(1 - entryProgress) * 0.5, 0.05);
+            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(entryProgress * Math.PI) * 1.2, 0.05);
           } else {
-            const dc = loopT % 2.5;
-            if (dc < 0.06 && glitchTime.current <= 0) {
-              glitchTime.current = 0.6;
-              const sideDist = isMobile ? 3.5 : 5.5; // Moins loin sur mobile
-              g.position.x = Math.random() > 0.5 ? -sideDist : sideDist;
-            } else {
-              g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.5) * 1.5 * driftScale + baseDriftX, 0.03);
-            }
-            g.position.y = lerp(g.position.y, tgtY.current + Math.abs(Math.sin(loopT * 1.5)) * 0.6 + baseDriftY, 0.08);
-            g.rotation.x = lerp(g.rotation.x, -0.65 + Math.sin(loopT * 3) * 0.15 + manualRot.current.x, 0.1);
-            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 1.5) * 0.4, 0.09);
-            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 3) * 0.25, 0.08);
+            // Oscillation horizontale douce — comme un sprinter qui respire
+            const runDriftX = Math.sin(loopT * 0.55) * 1.4 * driftScale;
+            g.position.x = lerp(g.position.x, tgtX.current + runDriftX + baseDriftX, 0.025);
+            g.position.y = lerp(g.position.y, tgtY.current + Math.abs(Math.sin(loopT * 0.9)) * 0.18 + baseDriftY, 0.03);
+            // Inclinaison aérodynamique vers l'avant, qui s'inverse lors des changements de direction
+            const lean = -0.35 + Math.cos(loopT * 0.55) * 0.15;
+            g.rotation.x = lerp(g.rotation.x, lean + manualRot.current.x, 0.04);
+            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 0.55) * 0.35, 0.04);
+            // Légère inclinaison latérale dans les virages
+            g.rotation.z = lerp(g.rotation.z, -Math.cos(loopT * 0.55) * 0.12, 0.04);
           }
-          g.position.z = lerp(g.position.z, 0, 0.07);
+          g.position.z = lerp(g.position.z, 0, 0.04);
+          // Bras en course : balancement naturel avant/arrière
           if (armBones.leftUpperArm) {
             const b = armBones.leftUpperArm as THREE.Bone;
-            b.rotation.x = lerp(b.rotation.x, Math.sin(t * 10) * 1.1, 0.13);
-            b.rotation.z = lerp(b.rotation.z, 0.35, 0.07);
+            b.rotation.x = lerp(b.rotation.x, Math.sin(loopT * 3.5) * 0.8, 0.07);
+            b.rotation.z = lerp(b.rotation.z, 0.3 + Math.cos(loopT * 1.5) * 0.2, 0.05);
           }
           if (armBones.rightUpperArm) {
             const b = armBones.rightUpperArm as THREE.Bone;
-            b.rotation.x = lerp(b.rotation.x, -Math.sin(t * 10) * 1.1, 0.13);
-            b.rotation.z = lerp(b.rotation.z, -0.35, 0.07);
+            b.rotation.x = lerp(b.rotation.x, -Math.sin(loopT * 3.5) * 0.8, 0.07);
+            b.rotation.z = lerp(b.rotation.z, -0.3 - Math.cos(loopT * 1.5) * 0.2, 0.05);
           }
           materials.forEach(mat => {
-            mat.emissiveIntensity = lerp(mat.emissiveIntensity, glitchTime.current > 0 ? 2.0 : 0.2, 0.13);
+            mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.1 + Math.abs(Math.sin(loopT * 2)) * 0.15, 0.05);
           });
           break;
         }
 
-        // ── PROJECTS : Salto au plafond → course + pirouettes anti-grav ────
+        // ── PROJECTS : Retournement anti-gravité doux → promenade au plafond ──
         case 'gravity_defy': {
           if (entryProgress < 1) {
-            spinAngle.current += delta * 7;
-            g.rotation.z = lerp(g.rotation.z, spinAngle.current, 0.15);
-            g.position.y = lerp(g.position.y, tgtY.current * entryProgress + (1 - entryProgress) * -2, 0.06);
+            // Basculement progressif et doux vers l'état inversé
+            spinAngle.current += delta * 2.5 * (1 - entryProgress * 0.7);
+            g.rotation.z = lerp(g.rotation.z, spinAngle.current, 0.05);
+            g.position.y = lerp(g.position.y, tgtY.current + (1 - entryProgress) * -3, 0.04);
           } else {
-            const runX = Math.sin(loopT * 1.0) * 4.5 * driftScale;
-            g.position.x = lerp(g.position.x, runX + baseDriftX, 0.1);
-            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(loopT * 2.0) * 0.18 + baseDriftY, 0.09);
-            g.rotation.z = lerp(g.rotation.z, Math.PI, 0.06);
-            const dir = Math.cos(loopT * 1.0);
-            g.rotation.y = lerp(g.rotation.y, (dir > 0 ? -Math.PI / 2 : Math.PI / 2) + manualRot.current.y, 0.1);
-            // Pirouette toutes les 5s
-            if (loopT % 5 > 4) { g.rotation.y += delta * 8; }
-            g.rotation.x = lerp(g.rotation.x, Math.sin(loopT * 2.0) * 0.12 + manualRot.current.x, 0.07);
+            // Course au plafond : ample, régulière, confiante
+            const runX = Math.sin(loopT * 0.55) * 3.2 * driftScale;
+            g.position.x = lerp(g.position.x, runX + baseDriftX, 0.03);
+            // Légère oscillation verticale même au plafond — signe de vie
+            g.position.y = lerp(g.position.y, tgtY.current + Math.sin(loopT * 1.1) * 0.14 + baseDriftY, 0.03);
+            // Maintenir l'inversion à PI de façon stable et douce
+            g.rotation.z = lerp(g.rotation.z, Math.PI, 0.03);
+            // Regarder dans la direction du déplacement
+            const dir = Math.cos(loopT * 0.55);
+            const targetFacing = (dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+            g.rotation.y = lerp(g.rotation.y, targetFacing + manualRot.current.y, 0.04);
+            // Micro-oscillation de la tête pour donner vie
+            g.rotation.x = lerp(g.rotation.x, Math.sin(loopT * 1.1) * 0.08 + manualRot.current.x, 0.04);
           }
-          g.position.z = lerp(g.position.z, 0, 0.09);
-          materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.18 + Math.abs(Math.sin(loopT * 3)) * 0.3, 0.07); });
+          g.position.z = lerp(g.position.z, 0, 0.04);
+          materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.12 + Math.abs(Math.sin(loopT * 1.8)) * 0.18, 0.04); });
           break;
         }
 
-        // ── BLOGS : Descente Spiderman → patrouille + roulades furtives ────
+        // ── BLOGS : Apparition fantôme → déambulation furtive et mystérieuse ──
         case 'sit_stealth': {
           if (entryProgress < 1) {
-            g.position.y = lerp(g.position.y, tgtY.current + 8 * (1 - entryProgress * entryProgress) - 0.4, 0.09);
-            spinAngle.current += delta * 5 * (1 - entryProgress);
-            g.rotation.z = spinAngle.current; // roulade d'atterrissage
-            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(spinAngle.current) * 1.5 * driftScale, 0.07);
+            // Matérialisation progressive depuis le néant
+            g.position.y = lerp(g.position.y, tgtY.current - 0.4, 0.03);
+            g.rotation.z = lerp(g.rotation.z, 0, 0.04);
+            g.position.x = lerp(g.position.x, tgtX.current, 0.03);
           } else {
-            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.5) * 2.2 * driftScale + baseDriftX, 0.04);
-            g.position.y = lerp(g.position.y, tgtY.current - 0.4 + Math.sin(loopT * 0.8) * 0.2 + baseDriftY, 0.04);
-            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.4) * 0.18, 0.04);
-            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 0.7) * 0.5, 0.05);
-            g.rotation.x = lerp(g.rotation.x, 0.12 + Math.sin(loopT * 0.3) * 0.1, 0.04);
+            // Déambulation lente et envoûtante — patrouille d'un être fantomatique
+            const ghostX = Math.sin(loopT * 0.28) * 1.6 * driftScale;
+            const ghostY = Math.sin(loopT * 0.42) * 0.15 + Math.cos(loopT * 0.19) * 0.08;
+            g.position.x = lerp(g.position.x, tgtX.current + ghostX + baseDriftX, 0.02);
+            g.position.y = lerp(g.position.y, tgtY.current - 0.4 + ghostY + baseDriftY, 0.02);
+            // Légère oscillation mystérieuse
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.28) * 0.1, 0.025);
+            g.rotation.y = lerp(g.rotation.y, finalRotY + Math.sin(loopT * 0.4) * 0.35, 0.03);
+            g.rotation.x = lerp(g.rotation.x, 0.08 + Math.sin(loopT * 0.22) * 0.06, 0.025);
             if (armBones.headBone) {
               const h = armBones.headBone as THREE.Bone;
-              h.rotation.y = lerp(h.rotation.y, Math.sin(loopT * 0.5) * 0.9, 0.05);
-              h.rotation.x = lerp(h.rotation.x, 0.15, 0.04);
+              // Tête qui scrute lentement l'horizon — vigilance fantôme
+              h.rotation.y = lerp(h.rotation.y, Math.sin(loopT * 0.35) * 0.7, 0.03);
+              h.rotation.x = lerp(h.rotation.x, 0.12 + Math.cos(loopT * 0.5) * 0.06, 0.025);
             }
           }
-          g.position.z = lerp(g.position.z, -2.0, 0.04);
+          g.position.z = lerp(g.position.z, -1.5, 0.025);
           materials.forEach(mat => {
             mat.wireframe = true;
-            mat.opacity = lerp(mat.opacity, 0.10 + Math.abs(Math.sin(loopT * 2.5)) * 0.08, 0.04);
-            mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.2 + Math.abs(Math.sin(loopT * 4)) * 0.45, 0.08);
+            // Opacité fantôme pulsante — comme une apparition
+            const ghostOpacity = 0.08 + Math.abs(Math.sin(loopT * 1.4)) * 0.07;
+            mat.opacity = lerp(mat.opacity, entryProgress * ghostOpacity, 0.03);
+            mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.25 + Math.abs(Math.sin(loopT * 2.2)) * 0.35, 0.05);
           });
           break;
         }
 
-        // ── CONTACT : Pirouette en lévitation → pose Iron Man arc reactor ──
+        // ── CONTACT : Montée en lévitation douce → pose de transmission planétaire ─
         case 'transmit': {
           if (entryProgress < 1) {
-            spinAngle.current += delta * 6 * (1 - entryProgress * 0.5);
-            g.rotation.y = spinAngle.current; // pirouette Y complète
-            g.position.y = lerp(g.position.y, tgtY.current - 6 * (1 - entryProgress) + 0.5, 0.1);
-            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, (1 - entryProgress) * 2.5, 0.14); });
+            // Montée sereine depuis le bas — comme une ascension divine
+            const riseEase = 1 - Math.pow(1 - entryProgress, 2.5);
+            g.position.y = lerp(g.position.y, tgtY.current + 0.7 - (1 - riseEase) * 4, 0.04);
+            // Légère rotation Y pour trouver sa place
+            g.rotation.y = lerp(g.rotation.y, scenario.rotY, 0.04);
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, entryProgress * 1.2, 0.06); });
           } else {
-            g.position.y = lerp(g.position.y, tgtY.current + 0.7 + Math.sin(loopT * 1.8) * 0.2 + baseDriftY, 0.05);
-            g.position.x = lerp(g.position.x, tgtX.current + Math.sin(loopT * 0.6) * 0.8 * driftScale + baseDriftX, 0.04);
-            g.rotation.y = lerp(g.rotation.y, scenario.rotY + state.pointer.x * 0.5 + Math.sin(loopT * 0.4) * 0.3 + manualRot.current.y, 0.07);
-            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.9) * 0.1, 0.05);
-            g.rotation.x = lerp(g.rotation.x, -0.2 + Math.sin(loopT * 0.5) * 0.1, 0.05);
-            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.55 + Math.abs(Math.sin(loopT * 2.5)) * 0.55, 0.07); });
+            // Lévitation stable avec micro-oscillations poétiques
+            const floatY = Math.sin(loopT * 0.7) * 0.12 + Math.cos(loopT * 0.45) * 0.06;
+            const floatX = Math.sin(loopT * 0.35) * 0.5 * driftScale;
+            g.position.y = lerp(g.position.y, tgtY.current + 0.7 + floatY + baseDriftY, 0.025);
+            g.position.x = lerp(g.position.x, tgtX.current + floatX + baseDriftX, 0.025);
+            g.rotation.y = lerp(g.rotation.y, scenario.rotY + state.pointer.x * 0.45 + Math.sin(loopT * 0.3) * 0.15 + manualRot.current.y, 0.03);
+            g.rotation.z = lerp(g.rotation.z, Math.sin(loopT * 0.55) * 0.07, 0.025);
+            g.rotation.x = lerp(g.rotation.x, -0.15 + Math.sin(loopT * 0.4) * 0.07, 0.025);
+            // Lueur de transmission puissante mais fluide
+            materials.forEach(mat => { mat.emissiveIntensity = lerp(mat.emissiveIntensity, 0.45 + Math.abs(Math.sin(loopT * 1.6)) * 0.4, 0.04); });
           }
-          g.position.z = lerp(g.position.z, 1.5, 0.04);
+          g.position.z = lerp(g.position.z, 1.5, 0.025);
+          // Bras ouverts comme Iron Man — largeur maximale, légèrement vers le haut
           if (armBones.leftUpperArm) {
             const b = armBones.leftUpperArm as THREE.Bone;
-            b.rotation.z = lerp(b.rotation.z, 1.55 + Math.sin(loopT * 3) * 0.06, 0.08);
-            b.rotation.x = lerp(b.rotation.x, -0.25, 0.07);
+            b.rotation.z = lerp(b.rotation.z, 1.45 + Math.sin(loopT * 1.5) * 0.08, 0.04);
+            b.rotation.x = lerp(b.rotation.x, -0.2 + Math.cos(loopT * 1.1) * 0.06, 0.04);
           }
           if (armBones.rightUpperArm) {
             const b = armBones.rightUpperArm as THREE.Bone;
-            b.rotation.z = lerp(b.rotation.z, -1.55 - Math.sin(loopT * 3) * 0.06, 0.08);
-            b.rotation.x = lerp(b.rotation.x, -0.25, 0.07);
+            b.rotation.z = lerp(b.rotation.z, -1.45 - Math.sin(loopT * 1.5) * 0.08, 0.04);
+            b.rotation.x = lerp(b.rotation.x, -0.2 + Math.cos(loopT * 1.1) * 0.06, 0.04);
           }
           if (armBones.leftForeArm) {
             const b = armBones.leftForeArm as THREE.Bone;
-            b.rotation.z = lerp(b.rotation.z, 0.35 + Math.sin(loopT * 4) * 0.08, 0.07);
+            b.rotation.z = lerp(b.rotation.z, 0.25 + Math.sin(loopT * 2.2) * 0.06, 0.04);
           }
           if (armBones.rightForeArm) {
             const b = armBones.rightForeArm as THREE.Bone;
-            b.rotation.z = lerp(b.rotation.z, -0.35 - Math.sin(loopT * 4) * 0.08, 0.07);
+            b.rotation.z = lerp(b.rotation.z, -0.25 - Math.sin(loopT * 2.2) * 0.06, 0.04);
           }
           break;
         }

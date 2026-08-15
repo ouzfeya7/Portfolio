@@ -381,30 +381,53 @@ function Scene({ skillsData, positions, dragRef, velRef }: {
 
 // ─── Globe drag handler (scoped to the canvas div only) ───────────────────────
 function useGlobeDrag() {
-  const velRef = useRef({ x: AUTO_X, y: AUTO_Y });
+  const velRef  = useRef({ x: AUTO_X, y: AUTO_Y });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
+  const wrapRef = useRef<HTMLDivElement>(null);
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current.active) return;
-    const dx = (e.clientX - dragRef.current.lastX) * 0.007;
-    const dy = (e.clientY - dragRef.current.lastY) * 0.007;
-    velRef.current.y = dx;
-    velRef.current.x = dy;
-    dragRef.current.lastX = e.clientX;
-    dragRef.current.lastY = e.clientY;
-  };
-  const onPointerUp = () => { dragRef.current.active = false; };
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
 
-  return { onPointerDown, onPointerMove, onPointerUp, dragRef, velRef };
+    const onDown = (e: PointerEvent) => {
+      e.preventDefault();
+      dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+      el.setPointerCapture(e.pointerId);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (!dragRef.current.active) return;
+      e.preventDefault();
+      const dx = (e.clientX - dragRef.current.lastX) * 0.009;
+      const dy = (e.clientY - dragRef.current.lastY) * 0.009;
+      velRef.current.y = dx;
+      velRef.current.x = dy;
+      dragRef.current.lastX = e.clientX;
+      dragRef.current.lastY = e.clientY;
+    };
+
+    const onUp = () => { dragRef.current.active = false; };
+
+    el.addEventListener('pointerdown',   onDown,  { passive: false });
+    el.addEventListener('pointermove',   onMove,  { passive: false });
+    el.addEventListener('pointerup',     onUp);
+    el.addEventListener('pointercancel', onUp);
+
+    return () => {
+      el.removeEventListener('pointerdown',   onDown);
+      el.removeEventListener('pointermove',   onMove);
+      el.removeEventListener('pointerup',     onUp);
+      el.removeEventListener('pointercancel', onUp);
+    };
+  }, []);
+
+  return { wrapRef, dragRef, velRef };
 }
 
+// ─── Main export ──────────────────────────────────────────────────────────────
 export function Globe() {
   const { topLanguages } = useGithub();
-  const { onPointerDown, onPointerMove, onPointerUp, dragRef, velRef } = useGlobeDrag();
+  const { wrapRef, dragRef, velRef } = useGlobeDrag();
 
   const combinedSkillsData = useMemo(() => {
     const base = [...defaultSkillsData];
@@ -427,12 +450,9 @@ export function Globe() {
 
   return (
     <div
-      style={{ width: '100%', height: '100%', position: 'relative', overflow: 'visible', touchAction: 'none' }}
+      ref={wrapRef}
+      style={{ width: '100%', height: '100%', position: 'relative', overflow: 'visible', touchAction: 'none', userSelect: 'none' }}
       className="cursor-grab active:cursor-grabbing"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
     >
       <Canvas
         camera={{ position: [0, 0, 9.2], fov: 44 }}
@@ -448,4 +468,4 @@ export function Globe() {
       </Canvas>
     </div>
   );
-}
+}

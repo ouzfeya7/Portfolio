@@ -82,8 +82,6 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
   const manualRot = useRef({ x: 0, y: 0 });
   const manualPos = useRef({ x: 0, y: 0 });
-  const isDraggingMesh = useRef(false);
-  const dragMode = useRef<'translate' | 'rotate' | null>(null);
   const isManuallyPositioned = useRef(false);
   
   const glitchTime = useRef(0);

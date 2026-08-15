@@ -265,23 +265,22 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
       const pts = Array.from(activePointers.values());
 
       if (pts.length === 1) {
-        // ── 1 doigt = TRANSLATION (déplacement) ─────────────────────────────
+        // ── 1 doigt = ROTATION ─────────────────────────────────────────────
         const dx = e.clientX - prev.x;
         const dy = e.clientY - prev.y;
-        manualPos.current.x += dx * 0.012;
-        manualPos.current.y -= dy * 0.012;
+        manualRot.current.y += dx * 0.012;
+        manualRot.current.x += dy * 0.012;
         e.preventDefault();
       } else if (pts.length >= 2) {
-        // ── 2 doigts = ROTATION + PINCH (zoom) ─────────────────────────
+        // ── 2 doigts = TRANSLATION + PINCH (zoom) ─────────────────────────
         const [p0, p1] = pts;
         const cx = (p0.x + p1.x) / 2;
         const cy = (p0.y + p1.y) / 2;
 
         const dx = cx - dragRef.current.lastX;
         const dy = cy - dragRef.current.lastY;
-        // Rotation avec le pivot à 2 doigts
-        manualRot.current.y += dx * 0.012;
-        manualRot.current.x += dy * 0.012;
+        manualPos.current.x += dx * 0.012;
+        manualPos.current.y -= dy * 0.012;
 
         // Pinch to scale
         const curDist  = Math.hypot(p1.x - p0.x, p1.y - p0.y);
@@ -543,9 +542,9 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
     // --- POSITIONS (ignorer Y si on est en saut physique) ---
     if (scenario.motion !== 'dash' && scenario.motion !== 'gravity_defy' && !jumpActive.current) {
        if (isManuallyPositioned.current) {
-          g.position.x = lerp(g.position.x, manualPos.current.x, 0.08);
+          g.position.x = lerp(g.position.x, manualPos.current.x, 0.15);
           // Tiny float even when manually positioned so it feels alive
-          g.position.y = lerp(g.position.y, manualPos.current.y + Math.sin(t * 2.5) * 0.02, 0.08);
+          g.position.y = lerp(g.position.y, manualPos.current.y + Math.sin(t * 2.5) * 0.02, 0.15);
        } else {
           g.position.x = lerp(g.position.x, tgtX.current + manualPos.current.x, 0.04);
           // Graceful floating idle animation
@@ -602,10 +601,10 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
 
     if (isManuallyPositioned.current) {
       // S'il est manipulé manuellement, on bypass les chorégraphies
-      g.rotation.y = lerp(g.rotation.y, finalRotY, 0.1);
-      g.rotation.x = lerp(g.rotation.x, finalRotX, 0.1);
-      g.rotation.z = lerp(g.rotation.z, 0, 0.1);
-      g.position.z = lerp(g.position.z, 0, 0.1);
+      g.rotation.y = lerp(g.rotation.y, finalRotY, 0.15);
+      g.rotation.x = lerp(g.rotation.x, finalRotX, 0.15);
+      g.rotation.z = lerp(g.rotation.z, 0, 0.15);
+      g.position.z = lerp(g.position.z, 0, 0.15);
       
       // On garde quand même l'effet du scanner si on est dans about
       if (scannerRef.current) {

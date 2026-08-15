@@ -28,9 +28,6 @@
     background-color: var(--color-bg-main);
     color: #f8fafc;
     font-family: 'Space Grotesk', system-ui, sans-serif;
-    overflow-x: hidden;
-    /* Scroll natif mobile */
-    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     /* Improve font rendering */
     -webkit-font-smoothing: antialiased;

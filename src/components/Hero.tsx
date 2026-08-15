@@ -172,8 +172,18 @@ export function Hero() {
             </h1>
 
             {/* Role + description */}
-            <p className="text-base sm:text-lg text-gray-400 max-w-lg leading-relaxed">
-              <span className="text-teal-400 font-mono font-bold block sm:inline mb-1 sm:mb-0">
+            {/* The Typewriter is isolated on its own line so changes in text length
+                never push the static paragraph text below — no layout shift. */}
+            <div className="space-y-2">
+              {/* Typewriter wrapper: fixed height, text can grow horizontally only */}
+              <div
+                className="font-mono font-bold text-teal-400 text-base sm:text-lg"
+                style={{
+                  display: 'block',
+                  minHeight: '1.6em',   /* Prevents height shift when text changes */
+                  overflow: 'hidden',
+                }}
+              >
                 <Typewriter
                   words={[
                     '<Dev Full Stack />',
@@ -182,12 +192,16 @@ export function Hero() {
                     '<Résolution de problèmes />',
                   ]}
                 />
-              </span>{' '}
-              Étudiant ingénieur à{' '}
-              <span className="text-white font-semibold">l'ESP Dakar</span>, je conçois des solutions
-              performantes et robustes à l'intersection de l'ergonomie, de l'optimisation et de
-              l'innovation.
-            </p>
+              </div>
+
+              {/* Static description — fully decoupled from the animation above */}
+              <p className="text-base sm:text-lg text-gray-400 max-w-lg leading-relaxed">
+                Étudiant ingénieur à{' '}
+                <span className="text-white font-semibold">l'ESP Dakar</span>, je conçois des solutions
+                performantes et robustes à l'intersection de l'ergonomie, de l'optimisation et de
+                l'innovation.
+              </p>
+            </div>
           </div>
 
           {/* ── CTAs ── */}

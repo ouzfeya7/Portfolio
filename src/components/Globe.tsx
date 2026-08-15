@@ -342,39 +342,13 @@ function GlobeRunner({ positions }: { positions: THREE.Vector3[] }) {
 }
 
 // ─── Scene: always-spinning + drag override ───────────────────────────────────
-function Scene({ skillsData, positions }: { skillsData: any[], positions: THREE.Vector3[] }) {
+function Scene({ skillsData, positions, dragRef, velRef }: {
+  skillsData: any[];
+  positions: THREE.Vector3[];
+  dragRef: React.MutableRefObject<{ active: boolean; lastX: number; lastY: number }>;
+  velRef: React.MutableRefObject<{ x: number; y: number }>;
+}) {
   const groupRef = useRef<THREE.Group>(null!);
-  // velRef holds current rotational velocity
-  const velRef = useRef({ x: AUTO_X, y: AUTO_Y });
-  const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
-
-
-
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
-    };
-    const onMove = (e: PointerEvent) => {
-      if (!dragRef.current.active) return;
-      const dx = (e.clientX - dragRef.current.lastX) * 0.007;
-      const dy = (e.clientY - dragRef.current.lastY) * 0.007;
-      velRef.current.y = dx;
-      velRef.current.x = dy;
-      dragRef.current.lastX = e.clientX;
-      dragRef.current.lastY = e.clientY;
-    };
-    const onUp = () => { dragRef.current.active = false; };
-
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    
-    return () => {
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-  }, []);
 
   useFrame(() => {
     if (!groupRef.current) return;
@@ -405,9 +379,32 @@ function Scene({ skillsData, positions }: { skillsData: any[], positions: THREE.
   );
 }
 
-// ─── Main export ─────────────────────────────────────────────────────────────
+// ─── Globe drag handler (scoped to the canvas div only) ───────────────────────
+function useGlobeDrag() {
+  const velRef = useRef({ x: AUTO_X, y: AUTO_Y });
+  const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!dragRef.current.active) return;
+    const dx = (e.clientX - dragRef.current.lastX) * 0.007;
+    const dy = (e.clientY - dragRef.current.lastY) * 0.007;
+    velRef.current.y = dx;
+    velRef.current.x = dy;
+    dragRef.current.lastX = e.clientX;
+    dragRef.current.lastY = e.clientY;
+  };
+  const onPointerUp = () => { dragRef.current.active = false; };
+
+  return { onPointerDown, onPointerMove, onPointerUp, dragRef, velRef };
+}
+
 export function Globe() {
   const { topLanguages } = useGithub();
+  const { onPointerDown, onPointerMove, onPointerUp, dragRef, velRef } = useGlobeDrag();
 
   const combinedSkillsData = useMemo(() => {
     const base = [...defaultSkillsData];
@@ -429,7 +426,14 @@ export function Globe() {
   const positions = useMemo(() => fibonacciSphere(combinedSkillsData.length, RADIUS), [combinedSkillsData.length]);
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'visible' }} className="cursor-grab active:cursor-grabbing">
+    <div
+      style={{ width: '100%', height: '100%', position: 'relative', overflow: 'visible', touchAction: 'none' }}
+      className="cursor-grab active:cursor-grabbing"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
       <Canvas
         camera={{ position: [0, 0, 9.2], fov: 44 }}
         style={{ background: 'transparent', overflow: 'visible' }}
@@ -440,7 +444,7 @@ export function Globe() {
         <directionalLight position={[0, -5, 5]} intensity={1.5} color="#ffffff" />
         <pointLight position={[5, 3, 5]} intensity={1.0} color="#00f0ff" distance={15} />
         <pointLight position={[-5, -4, 5]} intensity={0.8} color="#60a5fa" distance={15} />
-        <Scene skillsData={combinedSkillsData} positions={positions} />
+        <Scene skillsData={combinedSkillsData} positions={positions} dragRef={dragRef} velRef={velRef} />
       </Canvas>
     </div>
   );

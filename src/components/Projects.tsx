@@ -131,6 +131,8 @@ function HolographicCard({
   const ref = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Désactiver l'effet 3D sur mobile (tactile) — évite le sautillement
+    if ('ontouchstart' in window) return;
     if (!ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -142,6 +144,7 @@ function HolographicCard({
   };
 
   const handleMouseLeave = () => {
+    if ('ontouchstart' in window) return;
     setTransform('perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)');
     setGlare((prev) => ({ ...prev, opacity: 0 }));
   };

@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useAnimations, Trail } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
-import { Volume2, VolumeX, Bot, X, Mic, MicOff, Play, Footprints, Zap, ChevronsUp, Hand, RotateCcw } from 'lucide-react';
+import { Volume2, VolumeX, Bot, X, Mic, MicOff, Play, Footprints, ChevronsUp, Hand, RotateCcw } from 'lucide-react';
 import { useRobotAudio } from '../hooks/useRobotAudio';
 
 declare global {
@@ -59,7 +59,7 @@ function MobileCameraSetup() {
   return null;
 }
 
-function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio> }) {
+function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, audio: ReturnType<typeof useRobotAudio>, activePose: (PoseTarget & { label: string; emoji: string }) | null }) {
   const grp = useRef<THREE.Group>(null);
   const meshGroup = useRef<THREE.Group>(null);
   const hitboxRef = useRef<THREE.Mesh>(null);
@@ -107,6 +107,10 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
     let rightUpperArm: THREE.Bone | null = null;
     let leftForeArm: THREE.Bone | null = null;
     let rightForeArm: THREE.Bone | null = null;
+    let leftUpperLeg: THREE.Bone | null = null;
+    let rightUpperLeg: THREE.Bone | null = null;
+    let leftLowerLeg: THREE.Bone | null = null;
+    let rightLowerLeg: THREE.Bone | null = null;
     let headBone: THREE.Bone | null = null;
     clone.traverse((object) => {
       if (object instanceof THREE.Bone) {
@@ -114,10 +118,14 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
         if (object.name === 'UpperArm.R') rightUpperArm = object;
         if (object.name === 'LowerArm.L') leftForeArm = object;
         if (object.name === 'LowerArm.R') rightForeArm = object;
+        if (object.name === 'UpperLeg.L') leftUpperLeg = object;
+        if (object.name === 'UpperLeg.R') rightUpperLeg = object;
+        if (object.name === 'LowerLeg.L') leftLowerLeg = object;
+        if (object.name === 'LowerLeg.R') rightLowerLeg = object;
         if (object.name === 'Head') headBone = object;
       }
     });
-    return { leftUpperArm, rightUpperArm, leftForeArm, rightForeArm, headBone };
+    return { leftUpperArm, rightUpperArm, leftForeArm, rightForeArm, leftUpperLeg, rightUpperLeg, leftLowerLeg, rightLowerLeg, headBone };
   }, [clone]);
 
   // Appliquer le look "Vrai Robot Physique" mais avec des propriétés cinématiques
@@ -170,6 +178,14 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
       // --- Même animation mais elle s'est arrêtée (T-pose) : redémarrer ---
       nextAction.reset().fadeIn(0.2).play();
     }
+    
+    // Gérer la marche arrière
+    if (scenario.motion === 'walk_back' && animToPlay === 'Walk') {
+       nextAction.timeScale = -1;
+       if (nextAction.time === 0) nextAction.time = nextAction.getClip().duration;
+    } else {
+       nextAction.timeScale = 1;
+    }
   }, [scenario, actions]);
 
   // One-shot sounds (dash uniquement — jump/land sont déclenchés dans useFrame physique)
@@ -181,223 +197,172 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
 
   // Écouteurs globaux pour permettre de manipuler le robot librement
   useEffect(() => {
-    const handleDown = (clientX: number, clientY: number, target: EventTarget | null, isRotate: boolean) => {
-      if ((target as HTMLElement)?.closest('a, button')) return;
-      
-      // Raycasting pour vérifier si on clique SUR le robot
-      const x = (clientX / window.innerWidth) * 2 - 1;
-      const y = -(clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(new THREE.Vector2(x, y), camera);
-      
-      if (hitboxRef.current) {
-        const intersects = raycaster.intersectObject(hitboxRef.current);
-        if (intersects.length > 0) {
-          isDraggingMesh.current = true;
-          dragMode.current = isRotate ? 'rotate' : 'translate';
-          document.body.style.cursor = 'grabbing';
-          if (!isManuallyPositioned.current) {
-            isManuallyPositioned.current = true;
-            manualPos.current.x = grp.current?.position.x || tgtX.current;
-            manualPos.current.y = grp.current?.position.y || tgtY.current;
-            manualRot.current.y = grp.current?.rotation.y || scenario.rotY;
-            manualRot.current.x = grp.current?.rotation.x || 0;
-          }
-        } else {
-          isDraggingMesh.current = false;
-          dragMode.current = 'rotate';
-        }
-      }
-      dragRef.current = { active: true, lastX: clientX, lastY: clientY };
-    };
-
-    const handleMove = (clientX: number, clientY: number) => {
-      if (!dragRef.current.active) return;
-      const dx = clientX - dragRef.current.lastX;
-      const dy = clientY - dragRef.current.lastY;
-      
-      if (isDraggingMesh.current && dragMode.current === 'translate') {
-        // Translation
-        manualPos.current.x += dx * 0.015;
-        manualPos.current.y -= dy * 0.015;
-      } else {
-        // Rotation
-        manualRot.current.y += dx * 0.01;
-        manualRot.current.x += dy * 0.01;
-      }
-      dragRef.current.lastX = clientX;
-      dragRef.current.lastY = clientY;
-    };
-
     const activePointers = new Map<number, { x: number; y: number }>();
+    let isOnRobot = false; // Le premier doigt est-il sur le robot ?
+
+    const hitTest = (clientX: number, clientY: number) => {
+      const nx = (clientX / window.innerWidth) * 2 - 1;
+      const ny = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      if (!hitboxRef.current) return false;
+      return raycaster.intersectObject(hitboxRef.current).length > 0;
+    };
+
+    const captureCurrentState = () => {
+      if (!isManuallyPositioned.current) {
+        isManuallyPositioned.current = true;
+        manualPos.current.x = grp.current?.position.x ?? tgtX.current;
+        manualPos.current.y = grp.current?.position.y ?? tgtY.current;
+        manualRot.current.y = grp.current?.rotation.y ?? scenario.rotY;
+        manualRot.current.x = grp.current?.rotation.x ?? 0;
+      }
+    };
 
     const onPointerDown = (e: PointerEvent) => {
+      // Ne pas interférer avec les clics sur les boutons / liens
+      if ((e.target as HTMLElement)?.closest('a, button, input')) return;
+
+      const hit = hitTest(e.clientX, e.clientY);
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      // Si c'est la souris (clic normal)
-      if (e.pointerType === 'mouse') {
-        handleDown(e.clientX, e.clientY, e.target as HTMLElement, e.button === 2);
-        return;
-      }
-
-      // Si c'est le tactile et qu'on a au moins 2 doigts
-      if (e.pointerType === 'touch' && activePointers.size >= 2) {
-        const pts = Array.from(activePointers.values());
-        const cx = (pts[0].x + pts[1].x) / 2;
-        const cy = (pts[0].y + pts[1].y) / 2;
-        
-        // Raycasting depuis le centre des 2 doigts
-        const nx = (cx / window.innerWidth) * 2 - 1;
-        const ny = -(cy / window.innerHeight) * 2 + 1;
-        raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
-        
-        if (hitboxRef.current) {
-          const intersects = raycaster.intersectObject(hitboxRef.current);
-          if (intersects.length > 0) {
-            isDraggingMesh.current = true;
-            dragMode.current = 'translate';
-          } else {
-            isDraggingMesh.current = false;
-            dragMode.current = 'rotate';
-          }
-        }
-        
-        if (!isManuallyPositioned.current) {
-          isManuallyPositioned.current = true;
-          manualPos.current.x = grp.current?.position.x || tgtX.current;
-          manualPos.current.y = grp.current?.position.y || tgtY.current;
-          manualRot.current.y = grp.current?.rotation.y || scenario.rotY;
-          manualRot.current.x = grp.current?.rotation.x || 0;
-        }
-        dragRef.current = { active: true, lastX: cx, lastY: cy };
+      if (hit) {
+        isOnRobot = true;
+        captureCurrentState();
+        dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+        document.body.style.cursor = 'grabbing';
+        // Sur mobile, bloquer le scroll dès qu'on touche le robot
+        e.preventDefault();
+      } else {
+        // Pas sur le robot — scroll normal autorisé
+        if (activePointers.size === 1) isOnRobot = false;
       }
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (activePointers.has(e.pointerId)) {
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      }
+      if (!activePointers.has(e.pointerId)) return;
+      const prev = activePointers.get(e.pointerId)!;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      if (e.pointerType === 'mouse') {
-        handleMove(e.clientX, e.clientY);
-        return;
-      }
+      if (!isOnRobot || !dragRef.current.active) return;
 
-      // Interaction tactile à 2 doigts
-      if (e.pointerType === 'touch' && activePointers.size >= 2 && dragRef.current.active) {
-        const pts = Array.from(activePointers.values());
-        const cx = (pts[0].x + pts[1].x) / 2;
-        const cy = (pts[0].y + pts[1].y) / 2;
+      const pts = Array.from(activePointers.values());
+
+      if (pts.length === 1) {
+        // ── 1 doigt = ROTATION ─────────────────────────────────────────────
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        manualRot.current.y += dx * 0.012;
+        manualRot.current.x += dy * 0.012;
+        e.preventDefault();
+      } else if (pts.length >= 2) {
+        // ── 2 doigts = TRANSLATION + PINCH (zoom) ─────────────────────────
+        const [p0, p1] = pts;
+        const cx = (p0.x + p1.x) / 2;
+        const cy = (p0.y + p1.y) / 2;
 
         const dx = cx - dragRef.current.lastX;
         const dy = cy - dragRef.current.lastY;
+        manualPos.current.x += dx * 0.012;
+        manualPos.current.y -= dy * 0.012;
 
-        if (isDraggingMesh.current && dragMode.current === 'translate') {
-          manualPos.current.x += dx * 0.015;
-          manualPos.current.y -= dy * 0.015;
-        } else {
-          manualRot.current.y += dx * 0.01;
-          manualRot.current.x += dy * 0.01;
+        // Pinch to scale (optionnel)
+        const curDist  = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const prevDist = (dragRef.current as any).prevPinchDist as number | undefined;
+        if (prevDist && prevDist > 0) {
+          const scaleDelta = curDist / prevDist;
+          if (meshGroup.current) {
+            const s = meshGroup.current.scale;
+            const ns = Math.max(0.4, Math.min(3.0, s.x * scaleDelta));
+            meshGroup.current.scale.set(ns, ns, ns);
+          }
         }
+        (dragRef.current as any).prevPinchDist = curDist;
 
         dragRef.current.lastX = cx;
         dragRef.current.lastY = cy;
+        e.preventDefault();
       }
     };
 
     const onPointerUp = (e: PointerEvent) => {
       activePointers.delete(e.pointerId);
-      
-      if (e.pointerType === 'mouse' || activePointers.size < 2) {
+      if (activePointers.size === 0) {
         dragRef.current.active = false;
-        isDraggingMesh.current = false;
-        document.body.style.cursor = 'none';
+        isOnRobot = false;
+        (dragRef.current as any).prevPinchDist = undefined;
+        document.body.style.cursor = '';
+      } else if (activePointers.size === 1) {
+        // Repasse en mode 1 doigt — recalibrer le point de référence
+        const [remaining] = activePointers.values();
+        dragRef.current.lastX = remaining.x;
+        dragRef.current.lastY = remaining.y;
       }
     };
 
-    const handleDoubleClick = (e: MouseEvent) => {
-      const x = (e.clientX / window.innerWidth) * 2 - 1;
-      const yCorrected = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(new THREE.Vector2(x, yCorrected), camera);
-      
-      if (hitboxRef.current) {
-        const intersects = raycaster.intersectObject(hitboxRef.current);
-        if (intersects.length > 0) {
-          // Double clic sur le robot = réinitialisation
+    // Double-tap sur le robot = réinitialisation de la position
+    let lastTap = 0;
+    const onTouchEnd = (e: TouchEvent) => {
+      const now = Date.now();
+      if (now - lastTap < 350 && e.changedTouches.length === 1) {
+        const t = e.changedTouches[0];
+        if (hitTest(t.clientX, t.clientY)) {
           isManuallyPositioned.current = false;
           manualPos.current = { x: 0, y: 0 };
           manualRot.current = { x: 0, y: 0 };
-          return;
+          if (meshGroup.current) meshGroup.current.scale.set(1, 1, 1);
         }
       }
-
-      // Double clic ailleurs = téléportation
-      const vec = new THREE.Vector3(x, yCorrected, 0.5);
-      vec.unproject(camera);
-      const dir = vec.sub(camera.position).normalize();
-      const distance = -camera.position.z / dir.z; 
-      const pos = camera.position.clone().add(dir.multiplyScalar(distance));
-
-      if (!isManuallyPositioned.current) {
-         manualRot.current.y = grp.current?.rotation.y || scenario.rotY;
-         manualRot.current.x = grp.current?.rotation.x || 0;
-      }
-      isManuallyPositioned.current = true;
-      manualPos.current = { x: pos.x, y: pos.y };
+      lastTap = now;
     };
 
-    const handleWheel = (e: WheelEvent) => {
-      // Sur mobile, ne jamais bloquer le scroll !
-      if (typeof window !== 'undefined' && 'ontouchstart' in window) return;
-
-      const x = (e.clientX / window.innerWidth) * 2 - 1;
-      const y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(new THREE.Vector2(x, y), camera);
-      
-      if (hitboxRef.current) {
-        const intersects = raycaster.intersectObject(hitboxRef.current);
-        if (intersects.length > 0) {
-          e.preventDefault();
-          if (!isManuallyPositioned.current) {
-            isManuallyPositioned.current = true;
-            manualPos.current.x = grp.current?.position.x || tgtX.current;
-            manualPos.current.y = grp.current?.position.y || tgtY.current;
-            manualRot.current.y = grp.current?.rotation.y || scenario.rotY;
-            manualRot.current.x = grp.current?.rotation.x || 0;
-          }
-          manualRot.current.y += e.deltaX * 0.005;
-          manualRot.current.x += e.deltaY * 0.005;
-        }
+    // Double-clic souris = réinitialisation
+    const onDblClick = (e: MouseEvent) => {
+      if (hitTest(e.clientX, e.clientY)) {
+        isManuallyPositioned.current = false;
+        manualPos.current = { x: 0, y: 0 };
+        manualRot.current = { x: 0, y: 0 };
+        if (meshGroup.current) meshGroup.current.scale.set(1, 1, 1);
       }
     };
 
-    const handleContextMenu = (e: MouseEvent) => {
-      if (hitboxRef.current) {
-        const x = (e.clientX / window.innerWidth) * 2 - 1;
-        const y = -(e.clientY / window.innerHeight) * 2 + 1;
-        raycaster.setFromCamera(new THREE.Vector2(x, y), camera);
-        const intersects = raycaster.intersectObject(hitboxRef.current);
-        if (intersects.length > 0) e.preventDefault();
+    // Molette souris sur le robot = rotation horizontale
+    const onWheel = (e: WheelEvent) => {
+      if ('ontouchstart' in window) return;
+      if (hitTest(e.clientX, e.clientY)) {
+        e.preventDefault();
+        captureCurrentState();
+        manualRot.current.y += e.deltaX * 0.005;
+        manualRot.current.x += e.deltaY * 0.005;
       }
     };
 
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
+    const onContextMenu = (e: MouseEvent) => {
+      if (hitTest(e.clientX, e.clientY)) e.preventDefault();
+    };
+
+    window.addEventListener('pointerdown',   onPointerDown,  { passive: false });
+    window.addEventListener('pointermove',   onPointerMove,  { passive: false });
+    window.addEventListener('pointerup',     onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
-    window.addEventListener('dblclick', handleDoubleClick);
-    window.addEventListener('wheel', handleWheel, { passive: false });
-    window.addEventListener('contextmenu', handleContextMenu);
-    
+    window.addEventListener('touchend',      onTouchEnd);
+    window.addEventListener('dblclick',      onDblClick);
+    window.addEventListener('wheel',         onWheel, { passive: false });
+    window.addEventListener('contextmenu',   onContextMenu);
+
     return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointerdown',   onPointerDown);
+      window.removeEventListener('pointermove',   onPointerMove);
+      window.removeEventListener('pointerup',     onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
-      window.removeEventListener('dblclick', handleDoubleClick);
-      window.removeEventListener('wheel', handleWheel);
-      window.removeEventListener('contextmenu', handleContextMenu);
+      window.removeEventListener('touchend',      onTouchEnd);
+      window.removeEventListener('dblclick',      onDblClick);
+      window.removeEventListener('wheel',         onWheel);
+      window.removeEventListener('contextmenu',   onContextMenu);
     };
   }, [camera, raycaster]);
+
+
+
 
   // Initialisation : s'assurer que toutes les animations bouclent et que Idle joue
   useEffect(() => {
@@ -915,6 +880,82 @@ function CinematicRobot({ scenario, audio }: { scenario: Scenario, audio: Return
         g.position.z = lerp(g.position.z, 0, 0.05);
       }
     }
+
+    // ═══ APPLICATION DE LA POSE PROCÉDURALE (voix / texte) ═══════════════
+    // Les poses sont appliquées EN PLUS des mouvements de section,
+    // avec un lerp lent (0.04) pour une transition fluide et gracieuse.
+    if (activePose) {
+      const sp = 0.06; // vitesse de transition douce
+
+      const applyPose = (b: THREE.Bone | THREE.Group, axes: {x?: number, y?: number, z?: number}) => {
+         // Le mixer d'animation met à jour `quaternion` directement sans toucher à `rotation`.
+         // Il faut synchroniser la rotation avant de la modifier.
+         b.rotation.setFromQuaternion(b.quaternion);
+
+         if (!b.userData.poseRot) b.userData.poseRot = { x: b.rotation.x, y: b.rotation.y, z: b.rotation.z };
+         
+         if (axes.x !== undefined) {
+             b.userData.poseRot.x = lerp(b.userData.poseRot.x, axes.x, sp);
+             b.rotation.x = b.userData.poseRot.x;
+         } else {
+             b.userData.poseRot.x = b.rotation.x; // suit l'animation si non forcé
+         }
+         
+         if (axes.y !== undefined) {
+             b.userData.poseRot.y = lerp(b.userData.poseRot.y, axes.y, sp);
+             b.rotation.y = b.userData.poseRot.y;
+         } else {
+             b.userData.poseRot.y = b.rotation.y;
+         }
+         
+         if (axes.z !== undefined) {
+             b.userData.poseRot.z = lerp(b.userData.poseRot.z, axes.z, sp);
+             b.rotation.z = b.userData.poseRot.z;
+         } else {
+             b.userData.poseRot.z = b.rotation.z;
+         }
+      };
+
+      if (armBones.leftUpperArm) applyPose(armBones.leftUpperArm as THREE.Bone, activePose.leftUpperArm || {});
+      if (armBones.leftForeArm) applyPose(armBones.leftForeArm as THREE.Bone, activePose.leftForeArm || {});
+      if (armBones.rightUpperArm) applyPose(armBones.rightUpperArm as THREE.Bone, activePose.rightUpperArm || {});
+      if (armBones.rightForeArm) applyPose(armBones.rightForeArm as THREE.Bone, activePose.rightForeArm || {});
+      if (armBones.leftUpperLeg) applyPose(armBones.leftUpperLeg as THREE.Bone, activePose.leftUpperLeg || {});
+      if (armBones.leftLowerLeg) applyPose(armBones.leftLowerLeg as THREE.Bone, activePose.leftLowerLeg || {});
+      if (armBones.rightUpperLeg) applyPose(armBones.rightUpperLeg as THREE.Bone, activePose.rightUpperLeg || {});
+      if (armBones.rightLowerLeg) applyPose(armBones.rightLowerLeg as THREE.Bone, activePose.rightLowerLeg || {});
+      if (armBones.headBone) applyPose(armBones.headBone as THREE.Bone, activePose.head || {});
+      
+      // Corps (surcharge les rotations calculées par la chorégraphie)
+      if (activePose.body) {
+         applyPose(g, { x: activePose.body.rotX, y: activePose.body.rotY, z: activePose.body.rotZ });
+      } else {
+         g.userData.poseRot = null;
+      }
+
+      // Position spatiale (surcharge la position de chorégraphie)
+      if (activePose.position) {
+         if (!g.userData.posePos) g.userData.posePos = { x: g.position.x, y: g.position.y, z: g.position.z };
+         if (activePose.position.x !== undefined) { g.userData.posePos.x = lerp(g.userData.posePos.x, activePose.position.x, sp); g.position.x = g.userData.posePos.x; }
+         if (activePose.position.y !== undefined) { g.userData.posePos.y = lerp(g.userData.posePos.y, activePose.position.y, sp); g.position.y = g.userData.posePos.y; }
+         if (activePose.position.z !== undefined) { g.userData.posePos.z = lerp(g.userData.posePos.z, activePose.position.z, sp); g.position.z = g.userData.posePos.z; }
+      } else {
+         g.userData.posePos = null;
+      }
+    } else {
+       if (armBones.leftUpperArm) (armBones.leftUpperArm as THREE.Bone).userData.poseRot = null;
+       if (armBones.leftForeArm) (armBones.leftForeArm as THREE.Bone).userData.poseRot = null;
+       if (armBones.rightUpperArm) (armBones.rightUpperArm as THREE.Bone).userData.poseRot = null;
+       if (armBones.rightForeArm) (armBones.rightForeArm as THREE.Bone).userData.poseRot = null;
+       if (armBones.leftUpperLeg) (armBones.leftUpperLeg as THREE.Bone).userData.poseRot = null;
+       if (armBones.leftLowerLeg) (armBones.leftLowerLeg as THREE.Bone).userData.poseRot = null;
+       if (armBones.rightUpperLeg) (armBones.rightUpperLeg as THREE.Bone).userData.poseRot = null;
+       if (armBones.rightLowerLeg) (armBones.rightLowerLeg as THREE.Bone).userData.poseRot = null;
+       if (armBones.headBone) (armBones.headBone as THREE.Bone).userData.poseRot = null;
+       g.userData.poseRot = null;
+       g.userData.posePos = null;
+    }
+    // ═══ FIN APPLICATION POSE ═══════════════════════════════════════════════
   });
 
   return (
@@ -979,27 +1020,417 @@ function useActiveSection() {
   return active;
 }
 
-// --- Logique de traitement des commandes (partagée voix + texte) ---
-function parseCommand(raw: string): { anim: string | null; motion: string | null; feedback: string } {
-  const command = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (command.match(/(marche|marcher|avance|avancer)/)) {
-    return { anim: 'Walk', motion: null, feedback: 'OK_Marche' };
-  } else if (command.match(/(cours|courir|vite|sprint)/)) {
-    return { anim: 'Run', motion: null, feedback: 'OK_Course' };
-  } else if (command.match(/(saute|sauter|bond|bondir|vol|envole)/)) {
-    return { anim: 'Run', motion: 'jump', feedback: 'OK_Saut' };
-  } else if (command.match(/(arrete|stop|pause|immobile|halte)/)) {
-    return { anim: 'Idle', motion: null, feedback: 'OK_Arret' };
-  } else if (command.match(/(normal|annuler|fin|reinitialise|reset|libre)/)) {
-    return { anim: null, motion: null, feedback: 'OK_Normal' };
+// ═══════════════════════════════════════════════════════════════════════
+// ██  MOTEUR DE POSES PROCÉDURALES v3 — Contrôle osseux total  ████████
+// ═══════════════════════════════════════════════════════════════════════
+
+// Un PoseTarget définit la rotation cible de chaque os disponible
+export type PoseTarget = {
+  leftUpperArm?:  Partial<{ x: number; y: number; z: number }>;
+  rightUpperArm?: Partial<{ x: number; y: number; z: number }>;
+  leftForeArm?:   Partial<{ x: number; y: number; z: number }>;
+  rightForeArm?:  Partial<{ x: number; y: number; z: number }>;
+  leftUpperLeg?:  Partial<{ x: number; y: number; z: number }>;
+  rightUpperLeg?: Partial<{ x: number; y: number; z: number }>;
+  leftLowerLeg?:  Partial<{ x: number; y: number; z: number }>;
+  rightLowerLeg?: Partial<{ x: number; y: number; z: number }>;
+  head?:          Partial<{ x: number; y: number; z: number }>;
+  body?:          Partial<{ rotY: number; rotX: number; rotZ: number }>;
+  position?:      Partial<{ x: number; y: number; z: number }>;
+};
+
+// ── Bibliothèque de poses nommées ────────────────────────────────────────
+const POSE_LIBRARY: Record<string, PoseTarget & { label: string; emoji: string }> = {
+
+  // ── BRAS ─────────────────────────────────────────────────────────────
+  bras_croises: {
+    label: 'Bras croisés', emoji: '🤞',
+    leftUpperArm:  { z: -1.1, x:  0.4 },
+    rightUpperArm: { z:  1.1, x:  0.4 },
+    leftForeArm:   { z: -0.9, x:  0.2 },
+    rightForeArm:  { z:  0.9, x:  0.2 },
+  },
+  bras_ouverts: {
+    label: 'Bras ouverts', emoji: '🤗',
+    leftUpperArm:  { z:  1.5, x: -0.1 },
+    rightUpperArm: { z: -1.5, x: -0.1 },
+    leftForeArm:   { z:  0.3 },
+    rightForeArm:  { z: -0.3 },
+  },
+  bras_leves: {
+    label: 'Bras levés', emoji: '🙌',
+    leftUpperArm:  { z:  1.5, x: -0.5 },
+    rightUpperArm: { z: -1.5, x: -0.5 },
+    leftForeArm:   { z:  0.1, x: -0.5 },
+    rightForeArm:  { z: -0.1, x: -0.5 },
+  },
+  bras_bas: {
+    label: 'Bras baissés', emoji: '🧍',
+    leftUpperArm:  { z:  1.1, x:  0.15 },
+    rightUpperArm: { z: -1.1, x:  0.15 },
+    leftForeArm:   { z:  0.1 },
+    rightForeArm:  { z: -0.1 },
+  },
+  main_droite_levee: {
+    label: 'Main droite levée', emoji: '✋',
+    rightUpperArm: { z: -1.5, x: -0.3 },
+    rightForeArm:  { z: -0.1, x: -0.2 },
+  },
+  main_gauche_levee: {
+    label: 'Main gauche levée', emoji: '🤚',
+    leftUpperArm:  { z:  1.5, x: -0.3 },
+    leftForeArm:   { z:  0.1, x: -0.2 },
+  },
+  pointer_droite: {
+    label: 'Pointer à droite', emoji: '👉',
+    rightUpperArm: { z: -0.1, x:  0.0 },
+    rightForeArm:  { z: -0.1, x:  0.0 },
+  },
+  pointer_gauche: {
+    label: 'Pointer à gauche', emoji: '👈',
+    leftUpperArm:  { z:  0.1, x:  0.0 },
+    leftForeArm:   { z:  0.1, x:  0.0 },
+  },
+  saluer: {
+    label: 'Saluer (militaire)', emoji: '🫡',
+    rightUpperArm: { z: -0.2, x: -0.1 },
+    rightForeArm:  { z:  0.0, x: -1.3 },
+  },
+  coudes_hauts: {
+    label: 'Coudes en haut', emoji: '💪',
+    leftUpperArm:  { z:  1.2, x:  0.2 },
+    rightUpperArm: { z: -1.2, x:  0.2 },
+    leftForeArm:   { z:  0.0, x: -1.4 },
+    rightForeArm:  { z:  0.0, x: -1.4 },
+  },
+  boxer: {
+    label: 'Posture boxeur', emoji: '🥊',
+    leftUpperArm:  { z:  0.5, x:  0.3, y: -0.3 },
+    rightUpperArm: { z: -0.5, x:  0.3, y:  0.3 },
+    leftForeArm:   { z:  0.1, x: -0.9 },
+    rightForeArm:  { z: -0.1, x: -0.9 },
+  },
+  bras_devant: {
+    label: 'Bras devant', emoji: '🧟',
+    leftUpperArm:  { z:  0.1, x: -0.9 },
+    rightUpperArm: { z: -0.1, x: -0.9 },
+    leftForeArm:   { z:  0.0, x:  0.0 },
+    rightForeArm:  { z:  0.0, x:  0.0 },
+  },
+  superman: {
+    label: 'Pose Superman', emoji: '🦸',
+    leftUpperArm:  { z:  1.5, x: -0.8 },
+    rightUpperArm: { z: -1.5, x: -0.8 },
+    leftForeArm:   { z:  0.0, x: -0.5 },
+    rightForeArm:  { z:  0.0, x: -0.5 },
+    body:          { rotX: -0.3 },
+    position:      { z:  1.0 },
+  },
+
+  // ── TÊTE ─────────────────────────────────────────────────────────────
+  tete_droite: {
+    label: 'Tête à droite', emoji: '➡️',
+    head: { y: -0.8 },
+  },
+  tete_gauche: {
+    label: 'Tête à gauche', emoji: '⬅️',
+    head: { y:  0.8 },
+  },
+  tete_haut: {
+    label: 'Tête en haut', emoji: '⬆️',
+    head: { x: -0.5 },
+  },
+  tete_bas: {
+    label: 'Tête en bas', emoji: '⬇️',
+    head: { x:  0.5 },
+  },
+  tete_centre: {
+    label: 'Tête centrée', emoji: '😐',
+    head: { x: 0, y: 0 },
+  },
+
+  // ── POSTURES CORPS ────────────────────────────────────────────────────
+  profil_droit: {
+    label: 'Vue de profil droit', emoji: '🔄',
+    body: { rotY: -1.5708 },  // -90°
+  },
+  profil_gauche: {
+    label: 'Vue de profil gauche', emoji: '🔃',
+    body: { rotY:  1.5708 },  // +90°
+  },
+  dos: {
+    label: 'Vue de dos', emoji: '🔙',
+    body: { rotY: 3.1416 },   // 180°
+  },
+  face: {
+    label: 'Vue de face', emoji: '😊',
+    body: { rotY: 0 },
+  },
+  incliner_gauche: {
+    label: 'Incliner à gauche', emoji: '↙️',
+    body: { rotZ:  0.4 },
+  },
+  incliner_droite: {
+    label: 'Incliner à droite', emoji: '↘️',
+    body: { rotZ: -0.4 },
+  },
+  penche_avant: {
+    label: 'Penché en avant', emoji: '🙇',
+    body: { rotX:  0.5 },
+    head: { x: -0.4 },
+  },
+  penche_arriere: {
+    label: 'Penché en arrière', emoji: '🏋️',
+    body: { rotX: -0.4 },
+  },
+
+  // ── POSITIONS SPATIALES ───────────────────────────────────────────────
+  gauche: {
+    label: 'Aller à gauche', emoji: '⬅️',
+    position: { x: -3.5 },
+  },
+  droite: {
+    label: 'Aller à droite', emoji: '➡️',
+    position: { x:  3.5 },
+  },
+  centre: {
+    label: 'Aller au centre', emoji: '⚫',
+    position: { x: 0, y: -1.0 },
+  },
+  haut: {
+    label: 'Monter', emoji: '⬆️',
+    position: { y:  1.5 },
+  },
+  bas: {
+    label: 'Descendre', emoji: '⬇️',
+    position: { y: -2.0 },
+  },
+  avancer: {
+    label: 'Avancer (Z)', emoji: '🫸',
+    position: { z:  3.0 },
+  },
+  reculer: {
+    label: 'Reculer (Z)', emoji: '🫷',
+    position: { z: -2.0 },
+  },
+
+  // ── GESTES EXPRESSIFS ─────────────────────────────────────────────────
+  victoire: {
+    label: 'Victoire', emoji: '🏆',
+    leftUpperArm:  { z:  1.4, x: -0.6 },
+    rightUpperArm: { z: -1.4, x: -0.6 },
+    leftForeArm:   { z:  0.2, x: -0.3 },
+    rightForeArm:  { z: -0.2, x: -0.3 },
+    head:          { x: -0.3 },
+  },
+  danse: {
+    label: 'Posture danse', emoji: '💃',
+    leftUpperArm:  { z:  1.3, x: -0.2, y:  0.5 },
+    rightUpperArm: { z: -0.4, x:  0.1, y: -0.3 },
+    leftForeArm:   { z:  0.3, x:  0.2 },
+    rightForeArm:  { z: -0.6 },
+    body:          { rotZ: -0.15, rotY: -0.3 },
+  },
+  mediter: {
+    label: 'Méditer', emoji: '🧘',
+    leftUpperArm:  { z:  0.8, x:  0.5 },
+    rightUpperArm: { z: -0.8, x:  0.5 },
+    leftForeArm:   { z:  0.0, x:  0.8 },
+    rightForeArm:  { z:  0.0, x:  0.8 },
+    head:          { x: -0.2 },
+    body:          { rotX: 0.1 },
+  },
+  croix: {
+    label: 'En croix', emoji: '✝️',
+    leftUpperArm:  { z:  1.57, x:  0.0 },
+    rightUpperArm: { z: -1.57, x:  0.0 },
+    leftForeArm:   { z:  0.0, x:  0.0 },
+    rightForeArm:  { z:  0.0, x:  0.0 },
+  },
+  poing_leve: {
+    label: 'Poing levé', emoji: '✊',
+    rightUpperArm: { z: -1.4, x: -0.4 },
+    rightForeArm:  { z: -0.2, x: -0.6 },
+  },
+  applaudir: {
+    label: 'Applaudir', emoji: '👏',
+    leftUpperArm:  { z:  0.2, x: -0.8 },
+    rightUpperArm: { z: -0.2, x: -0.8 },
+    leftForeArm:   { z:  0.0, x:  0.0 },
+    rightForeArm:  { z:  0.0, x:  0.0 },
+  },
+  prier: {
+    label: 'Prier / Mains jointes', emoji: '🙏',
+    leftUpperArm:  { z:  0.2, x: -0.8 },
+    rightUpperArm: { z: -0.2, x: -0.8 },
+    leftForeArm:   { z:  0.2, x: -0.2 },
+    rightForeArm:  { z: -0.2, x: -0.2 },
+  },
+  garde_a_vous: {
+    label: 'Garde à vous', emoji: '💂',
+    leftUpperArm:  { z:  1.1, x:  0.0 },
+    rightUpperArm: { z: -1.1, x:  0.0 },
+    leftForeArm:   { z:  0.0, x:  0.0 },
+    rightForeArm:  { z:  0.0, x:  0.0 },
+    head:          { x: 0, y: 0 },
+    body:          { rotX: 0, rotY: 0, rotZ: 0 },
+  },
+  
+  // ── PIEDS ET JAMBES ───────────────────────────────────────────────────
+  jambe_gauche_levee: {
+    label: 'Jambe gauche levée', emoji: '🦵',
+    leftUpperLeg: { x: -1.2 },
+    leftLowerLeg: { x: 0.8 },
+    body: { rotX: 0.1 },
+  },
+  jambe_droite_levee: {
+    label: 'Jambe droite levée', emoji: '🦵',
+    rightUpperLeg: { x: -1.2 },
+    rightLowerLeg: { x: 0.8 },
+    body: { rotX: 0.1 },
+  },
+  grand_ecart: {
+    label: 'Grand écart', emoji: '🤸',
+    leftUpperLeg: { z: 1.5, x: 0 },
+    rightUpperLeg: { z: -1.5, x: 0 },
+    leftUpperArm: { z: 1.5 },
+    rightUpperArm: { z: -1.5 },
+    position: { y: -2.0 }, 
+  },
+  se_coucher: {
+    label: 'Allongé sur le dos', emoji: '🛌',
+    body: { rotX: -1.57, rotY: 0, rotZ: 0 },
+    position: { y: -2.3 },
+    leftUpperArm:  { z: 0.2, x: 0.1 },
+    rightUpperArm: { z: -0.2, x: 0.1 },
+  },
+};
+
+// ── Moteur NLP : table de mapping phrase → pose ────────────────────────
+// Chaque clé est une expression régulière, la valeur est un identifiant de pose
+const NLP_POSE_RULES: Array<{ pattern: RegExp; pose: string }> = [
+  // BRAS
+  { pattern: /bras?.*(crois|croix|ferm|pli|repli|seal)/, pose: 'bras_croises' },
+  { pattern: /croise.*(bras|mains)/, pose: 'bras_croises' },
+  { pattern: /bras?.*(ouvert|ecart|etend|large|cote|cotes)/, pose: 'bras_ouverts' },
+  { pattern: /ouvre.*(bras|mains)/, pose: 'bras_ouverts' },
+  { pattern: /bras?.*(leve|haut|monte|air)/, pose: 'bras_leves' },
+  { pattern: /leve?.*(bras|mains|deux)/, pose: 'bras_leves' },
+  { pattern: /bras?.*(bas|baisse|descend|sol)/, pose: 'bras_bas' },
+  { pattern: /baisse.*(bras)/, pose: 'bras_bas' },
+  { pattern: /(leve|monte|hausse|dresse|tends|tends).*(main|bras|mains).*(droit|droite)/, pose: 'main_droite_levee' },
+  { pattern: /(main|bras).*(droit|droite).*(leve|haut|monte|air)/, pose: 'main_droite_levee' },
+  { pattern: /(leve|monte|hausse|dresse|tends).*(main|bras|mains).*(gauch|left)/, pose: 'main_gauche_levee' },
+  { pattern: /(main|bras).*(gauch|left).*(leve|haut|monte|air)/, pose: 'main_gauche_levee' },
+  { pattern: /(point|montr|indiq|desig).*(droit|droite)/, pose: 'pointer_droite' },
+  { pattern: /(point|montr|indiq|desig).*(gauch)/, pose: 'pointer_gauche' },
+  { pattern: /(salue|salut|bonjour|military|garde)/, pose: 'saluer' },
+  { pattern: /(coude|elbow).*(haut|leve|monte)/, pose: 'coudes_hauts' },
+  { pattern: /(bicep|muscle|force|arm curl)/, pose: 'coudes_hauts' },
+  { pattern: /(box|boxe|combat|fighter|poing|frappe)/, pose: 'boxer' },
+  { pattern: /(zombie|bras.devant|arms.forward|marche zombie|frankenstein)/, pose: 'bras_devant' },
+  { pattern: /(superman|vol|envol|fly|super hero|superhero)/, pose: 'superman' },
+  { pattern: /(croix|cross|horizontal|crucifi)/, pose: 'croix' },
+  { pattern: /(poing.leve|victoir|triomph|win|success|goal|but)/, pose: 'poing_leve' },
+  { pattern: /(applaud|clap|brav)/, pose: 'applaudir' },
+  { pattern: /(pri|pray|plead|implor|mains.joint|suppl)/, pose: 'prier' },
+  { pattern: /(medite|yoga|zen|calme|buddha|contemple)/, pose: 'mediter' },
+  { pattern: /(dance|danse|danser|boogie|groove)/, pose: 'danse' },
+  { pattern: /(victoir|winner|champion|yess|hourra|bravo|youpi)/, pose: 'victoire' },
+  { pattern: /(garde.a.vous|attention|fixe|rigide|droit)/, pose: 'garde_a_vous' },
+  // TÊTE
+  { pattern: /(tete|tête|head|regard|regarde|cou).*(droit|droite|right)/, pose: 'tete_droite' },
+  { pattern: /(tete|tête|head|regard|regarde|cou).*(gauch|left)/, pose: 'tete_gauche' },
+  { pattern: /(tete|tête|head|regard|regarde|cou).*(haut|up|ciel|cieux|plafond)/, pose: 'tete_haut' },
+  { pattern: /(tete|tête|head|regard|regarde|cou).*(bas|down|sol|terre|baisse)/, pose: 'tete_bas' },
+  { pattern: /(tete|tête|head).*(centre|milieu|normal|droit)/, pose: 'tete_centre' },
+  // PROFILS / ROTATIONS
+  { pattern: /(profil|profile|cote|côté|lateral|laterale).*(droit|right)/, pose: 'profil_droit' },
+  { pattern: /(profil|profile|cote|côté|lateral|laterale).*(gauch|left)/, pose: 'profil_gauche' },
+  { pattern: /(tourne.*droit|rotation.*droit|pivote.*droit)/, pose: 'profil_droit' },
+  { pattern: /(tourne.*gauch|rotation.*gauch|pivote.*gauch)/, pose: 'profil_gauche' },
+  { pattern: /(dos|derriere|arriere|back view|vue arriere)/, pose: 'dos' },
+  { pattern: /(face|front|devant|face.*moi|vue.*face|face.*camera)/, pose: 'face' },
+  { pattern: /(incliner|penche|bascule|lean).*(gauch)/, pose: 'incliner_gauche' },
+  { pattern: /(incliner|penche|bascule|lean).*(droit|droite)/, pose: 'incliner_droite' },
+  { pattern: /(penche|incline|courbe|bow|reverenc).*(avant|forward)/, pose: 'penche_avant' },
+  { pattern: /(penche|incline).*(arriere|backward|back)/, pose: 'penche_arriere' },
+  // DÉPLACEMENTS
+  { pattern: /(va|aller|deplace|moves|position).*(gauch|left|ouest)/, pose: 'gauche' },
+  { pattern: /(va|aller|deplace|moves|position).*(droit|droite|right|est)/, pose: 'droite' },
+  { pattern: /(va|aller|deplace|moves|position|centre|milieu)/, pose: 'centre' },
+  { pattern: /(monte|haut|up|leve|eleve|fly|flotte|levitation)/, pose: 'haut' },
+  { pattern: /(descend|bas|down|atterri|retombe|sol)/, pose: 'bas' },
+  { pattern: /(avance|rapproche|devant|forward)/, pose: 'avancer' },
+  { pattern: /(recule|eloigne|arriere|backward|back)/, pose: 'reculer' },
+  // NOUVEAUTÉS
+  { pattern: /(jambe.*gauch|pied.*gauch|leve.*gauch)/, pose: 'jambe_gauche_levee' },
+  { pattern: /(jambe.*droit|pied.*droit|leve.*droit)/, pose: 'jambe_droite_levee' },
+  { pattern: /(ecart|split|gym)/, pose: 'grand_ecart' },
+  { pattern: /(couch|allong|lit|dodo|sommeil)/, pose: 'se_coucher' },
+];
+
+// ── Mots-clés d'animations de base ───────────────────────────────────────
+const NLP_ANIM_RULES: Array<{ pattern: RegExp; anim: string; motion?: string; duration?: number; label: string }> = [
+  { pattern: /(marche.*arriere|recule|pas.*arriere|moonwalk)/, anim: 'Walk', motion: 'walk_back', label: '🚶 Marche arrière' },
+  { pattern: /(^marche|avance|walk|pas|patrouille)/, anim: 'Walk', label: '🚶 Marche' },
+  { pattern: /(cours|courir|sprint|run|vite|rapide|dechire|fonc)/, anim: 'Run', label: '🏃 Course' },
+  { pattern: /(saute|bond|jump|envole|rebond|saut)/, anim: 'Run', motion: 'jump', duration: 1600, label: '⬆️ Saut' },
+  { pattern: /(arrete|stop|pause|halte|immobile|fixe|reste)/, anim: 'Idle', label: '■ Arrêt' },
+];
+
+// ── parseCommand v3 : retourne pose, anim ou réinitialise ─────────────────
+function parseCommand(raw: string): {
+  anim: string | null;
+  motion: string | null;
+  pose: string | null;
+  feedback: string;
+  duration?: number;
+} {
+  const cmd = raw.trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    // Normalisation : enlève la ponctuation, contracte les espaces
+    .replace(/[^a-z0-9 ']/g, ' ').replace(/\s+/g, ' ');
+
+  // 1. Réinitialisation universelle
+  if (/(^(normal|annuler|fin|reset|libre|reinitialise|defaut|retour|initial)$)/.test(cmd)) {
+    return { anim: null, motion: null, pose: null, feedback: 'OK_Normal' };
   }
-  return { anim: null, motion: null, feedback: 'UNKNOWN' };
+
+  // 2. Vérifier les animations de base
+  for (const rule of NLP_ANIM_RULES) {
+    if (rule.pattern.test(cmd)) {
+      return { anim: rule.anim, motion: rule.motion ?? null, pose: null, feedback: `OK_${rule.label}`, duration: rule.duration };
+    }
+  }
+
+  // 3. Vérifier les poses
+  for (const rule of NLP_POSE_RULES) {
+    if (rule.pattern.test(cmd)) {
+      const poseData = POSE_LIBRARY[rule.pose];
+      if (poseData) {
+        return { anim: null, motion: null, pose: rule.pose, feedback: `OK_${poseData.emoji} ${poseData.label}` };
+      }
+    }
+  }
+
+  // 4. Recherche floue : cherche un nom de pose direct
+  const poseKey = Object.keys(POSE_LIBRARY).find(key =>
+    cmd.includes(key.replace(/_/g, ' '))
+  );
+  if (poseKey) {
+    const poseData = POSE_LIBRARY[poseKey];
+    return { anim: null, motion: null, pose: poseKey, feedback: `OK_${poseData.emoji} ${poseData.label}` };
+  }
+
+  return { anim: null, motion: null, pose: null, feedback: 'UNKNOWN' };
 }
 
 
 function useVoiceCommands() {
   const [voiceAnim, setVoiceAnim] = useState<string | null>(null);
   const [voiceMotion, setVoiceMotion] = useState<string | null>(null);
+  const [voicePose, setVoicePose] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [lastTranscript, setLastTranscript] = useState("");
   const [commandFeedback, setCommandFeedback] = useState("");
@@ -1029,22 +1460,24 @@ function useVoiceCommands() {
     recognition.onresult = (event: any) => {
       const lastResult = event.results[event.results.length - 1];
       const raw = lastResult[0].transcript.trim().toLowerCase();
-      const { anim, motion, feedback } = parseCommand(raw);
+      const { anim, motion, pose, feedback, duration } = parseCommand(raw);
 
       setLastTranscript(raw);
       setCommandFeedback(feedback);
 
-      if (feedback === 'OK_Saut') {
+      if (motion === 'jump') {
         setVoiceAnim('Run');
         setVoiceMotion('jump');
         if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
         jumpTimeout.current = window.setTimeout(() => {
           setVoiceMotion(null);
           setVoiceAnim('Idle');
-        }, 1500);
+        }, duration ?? 1600);
       } else {
         setVoiceAnim(anim);
         setVoiceMotion(motion);
+        if (pose) setVoicePose(pose);
+        else if (anim || feedback === 'OK_Normal') setVoicePose(null);
       }
 
       if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
@@ -1061,12 +1494,10 @@ function useVoiceCommands() {
         setIsListening(false);
         setCommandFeedback('ERROR_NOTALLOWED');
       }
-      // 'no-speech' est normal, on laisse onend relancer
     };
 
     recognition.onend = () => {
       setIsListening(false);
-      // Relance automatiquement si c'était censé écouter
       if (shouldListenRef.current) {
         try { recognition.start(); } catch(e) {}
       } else {
@@ -1099,7 +1530,7 @@ function useVoiceCommands() {
     }
   };
 
-  return { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback };
+  return { voiceAnim, voiceMotion, voicePose, isListening, toggleVoice, lastTranscript, commandFeedback, setVoicePose };
 }
 
 // --- Hook pour les commandes texte ---
@@ -1107,25 +1538,45 @@ function useTextCommand() {
   const [textInput, setTextInput] = useState('');
   const [textAnim, setTextAnim] = useState<string | null>(null);
   const [textMotion, setTextMotion] = useState<string | null>(null);
+  const [textPose, setTextPose] = useState<string | null>(null);
   const [textFeedback, setTextFeedback] = useState('');
   const jumpTimeout = useRef<number | null>(null);
   const feedbackTimeout = useRef<number | null>(null);
+  // Référence vers un setter externe pour vider la pose vocale quand une anim texte est jouée
+  const clearVoicePoseRef = useRef<(() => void) | null>(null);
 
   const submitCommand = (cmd: string) => {
-    const { anim, motion, feedback } = parseCommand(cmd);
+    const { anim, motion, pose, feedback, duration } = parseCommand(cmd);
     setTextFeedback(feedback);
 
-    if (feedback === 'OK_Saut') {
+    if (motion === 'jump') {
+      // Saut : vider la pose pour que les bras soient libres
+      setTextPose(null);
+      clearVoicePoseRef.current?.();
       setTextAnim('Run');
       setTextMotion('jump');
       if (jumpTimeout.current) clearTimeout(jumpTimeout.current);
       jumpTimeout.current = window.setTimeout(() => {
         setTextMotion(null);
         setTextAnim('Idle');
-      }, 1500);
-    } else {
+      }, duration ?? 1600);
+    } else if (anim) {
+      // Animation (marche, course, arrêt) : toujours vider la pose
+      setTextPose(null);
+      clearVoicePoseRef.current?.();
       setTextAnim(anim);
       setTextMotion(motion);
+    } else if (pose) {
+      // Pose pure : appliquer la pose
+      setTextPose(pose);
+      setTextAnim(null);
+      setTextMotion(null);
+    } else if (feedback === 'OK_Normal') {
+      // Réinitialisation totale
+      setTextPose(null);
+      setTextAnim(null);
+      setTextMotion(null);
+      clearVoicePoseRef.current?.();
     }
 
     if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
@@ -1144,18 +1595,26 @@ function useTextCommand() {
     if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
   }, []);
 
-  return { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand };
+  return { textInput, setTextInput, textAnim, textMotion, textPose, textFeedback, handleKeyDown, submitCommand, clearVoicePoseRef };
 }
 
 
 export function SpatialAnomaly() {
   const section = useActiveSection();
-  const { voiceAnim, voiceMotion, isListening, toggleVoice, lastTranscript, commandFeedback } = useVoiceCommands();
-  const { textInput, setTextInput, textAnim, textMotion, textFeedback, handleKeyDown, submitCommand } = useTextCommand();
+  const { voiceAnim, voiceMotion, voicePose, isListening, toggleVoice, lastTranscript, commandFeedback, setVoicePose } = useVoiceCommands();
+  const { textInput, setTextInput, textAnim, textMotion, textPose, textFeedback, handleKeyDown, submitCommand, clearVoicePoseRef } = useTextCommand();
   const audio = useRobotAudio();
   const [isCtrlOpen, setIsCtrlOpen] = useState(false);
+
+  // Brancher clearVoicePoseRef → setVoicePose(null) pour vider la pose vocale via une commande texte
+  useEffect(() => {
+    clearVoicePoseRef.current = () => setVoicePose(null);
+  }, [setVoicePose, clearVoicePoseRef]);
   
   const baseScenario = SCENARIOS[section] ?? SCENARIOS.hero;
+
+  // Pose active : voix > texte
+  const activePose = (voicePose ?? textPose) ? POSE_LIBRARY[voicePose ?? textPose!] ?? null : null;
 
   // Priorité : voix > texte > section du site
   const scenario = useMemo(() => {
@@ -1238,21 +1697,26 @@ export function SpatialAnomaly() {
           </div>
         </button>
       ) : (
-        <div
-          className="absolute md:bottom-6 bottom-24 md:left-4 left-2 pointer-events-auto z-50 animate-in fade-in zoom-in-95 duration-300 transition-all"
-          style={{ width: 'min(240px, 48vw)' }}
-        >
-          {/* Carte principale */}
-          <div
-            style={{
-              background: 'linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(5,15,25,0.92) 100%)',
-              border: '1px solid rgba(0,240,255,0.2)',
-              borderRadius: '12px',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(0,240,255,0.08)',
-              backdropFilter: 'blur(20px)',
-              overflow: 'hidden',
-            }}
-          >
+        /* HUD de contrôle robot (V2 - Épuré et futuriste) */
+        <div style={{
+          position: 'absolute',
+          top: '20px',
+          left: '20px',
+          width: '90%',
+          maxWidth: '300px',
+          background: 'transparent',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid rgba(0, 240, 255, 0.15)',
+          borderRadius: '16px',
+          boxShadow: '0 10px 40px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.15)',
+          color: 'white',
+          zIndex: 100,
+          pointerEvents: 'auto',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          transition: 'all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)',
+        }}>
             {/* Header du panneau */}
             <div style={{
               padding: '10px 14px 8px',
@@ -1391,11 +1855,7 @@ export function SpatialAnomaly() {
                   {commandFeedback && commandFeedback !== '' && (
                     <div style={{ fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: commandFeedback.startsWith('OK') ? '#00f0ff' : commandFeedback.startsWith('ERROR') ? '#ff4444' : '#ffb703' }}>
                       {commandFeedback === 'WAITING' && '· · · EN ATTENTE'}
-                      {commandFeedback === 'OK_Marche' && '✓ MARCHE'}
-                      {commandFeedback === 'OK_Course' && '✓ COURSE'}
-                      {commandFeedback === 'OK_Saut' && '↑ SAUT !'}
-                      {commandFeedback === 'OK_Arret' && '■ ARRÊT'}
-                      {commandFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
+                      {commandFeedback.startsWith('OK_') && `✓ ${commandFeedback.substring(3)}`}
                       {commandFeedback === 'UNKNOWN' && '? INCONNU'}
                       {commandFeedback === 'ERROR_NOTALLOWED' && '✗ MICRO REFUSÉ'}
                     </div>
@@ -1419,7 +1879,7 @@ export function SpatialAnomaly() {
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="ex: marche..."
+                  placeholder="ex: bras croisés, marche..."
                   style={{
                     flex: 1,
                     background: 'rgba(255,255,255,0.04)',
@@ -1453,12 +1913,15 @@ export function SpatialAnomaly() {
                 </button>
               </div>
 
-              {/* Raccourcis */}
+                   {/* Raccourcis */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '8px' }}>
                 {[
                   { cmd: 'marche', icon: <Footprints className="w-3 h-3 text-teal-400" /> },
-                  { cmd: 'cours',  icon: <Zap className="w-3 h-3 text-yellow-400" /> },
+                  { cmd: 'marche arrière', icon: <span style={{fontSize:'10px'}}>🔙</span> },
+                  { cmd: 'courir', icon: <span style={{fontSize:'10px'}}>🏃</span> },
                   { cmd: 'saute',  icon: <ChevronsUp className="w-3 h-3 text-blue-400" /> },
+                  { cmd: 'couche toi', icon: <span style={{fontSize:'10px'}}>🛌</span> },
+                  { cmd: 'bras croisés', icon: <span style={{fontSize:'10px'}}>🤞</span> },
                   { cmd: 'stop',   icon: <Hand className="w-3 h-3 text-red-400" /> },
                   { cmd: 'normal', icon: <RotateCcw className="w-3 h-3 text-purple-400" /> },
                 ].map(({ cmd, icon }) => (
@@ -1489,12 +1952,8 @@ export function SpatialAnomaly() {
 
               {/* Feedback texte */}
               {textFeedback && (
-                <div style={{ marginTop: '7px', fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: textFeedback.startsWith('OK') ? '#00f0ff' : '#ffb703', letterSpacing: '1px' }}>
-                  {textFeedback === 'OK_Marche' && '✓ MARCHE'}
-                  {textFeedback === 'OK_Course' && '✓ COURSE'}
-                  {textFeedback === 'OK_Saut' && '↑ SAUT !'}
-                  {textFeedback === 'OK_Arret' && '■ ARRÊT'}
-                  {textFeedback === 'OK_Normal' && '◈ MODE NORMAL'}
+                <div style={{ marginTop: '7px', fontFamily: 'monospace', fontSize: '9px', fontWeight: 700, color: textFeedback.startsWith('OK') ? '#00f0ff' : '#ff4444', letterSpacing: '1px' }}>
+                  {textFeedback.startsWith('OK_') && `✓ ${textFeedback.substring(3)}`}
                   {textFeedback === 'UNKNOWN' && '? COMMANDE INCONNUE'}
                 </div>
               )}
@@ -1526,7 +1985,6 @@ export function SpatialAnomaly() {
             <span style={{ fontFamily: 'monospace', fontSize: '7px', color: 'rgba(0,240,255,0.3)', letterSpacing: '1px' }}>FR-FR</span>
           </div>
         </div>
-      </div>
       )}
 
 
@@ -1545,7 +2003,7 @@ export function SpatialAnomaly() {
         <MobileCameraSetup />
         <ambientLight intensity={0.8} />
         <Suspense fallback={null}>
-          <CinematicRobot scenario={scenario} audio={audio} />
+          <CinematicRobot scenario={scenario} audio={audio} activePose={activePose} />
         </Suspense>
       </Canvas>
     </div>

@@ -342,11 +342,12 @@ function GlobeRunner({ positions }: { positions: THREE.Vector3[] }) {
 }
 
 // ─── Scene: always-spinning + drag override ───────────────────────────────────
-function Scene({ skillsData, positions, dragRef, velRef }: {
+function Scene({ skillsData, positions, dragRef, velRef, rotDelta }: {
   skillsData: any[];
   positions: THREE.Vector3[];
   dragRef: React.MutableRefObject<{ active: boolean; lastX: number; lastY: number }>;
   velRef: React.MutableRefObject<{ x: number; y: number }>;
+  rotDelta: React.MutableRefObject<{ x: number; y: number }>;
 }) {
   const groupRef = useRef<THREE.Group>(null!);
 
@@ -357,10 +358,15 @@ function Scene({ skillsData, positions, dragRef, velRef }: {
       // Smoothly converge velocity back to the auto-spin target
       velRef.current.x += (AUTO_X - velRef.current.x) * 0.02;
       velRef.current.y += (AUTO_Y - velRef.current.y) * 0.02;
+      groupRef.current.rotation.x += velRef.current.x;
+      groupRef.current.rotation.y += velRef.current.y;
+    } else {
+      // Direct 1:1 finger tracking
+      groupRef.current.rotation.x += rotDelta.current.x;
+      groupRef.current.rotation.y += rotDelta.current.y;
+      rotDelta.current.x = 0;
+      rotDelta.current.y = 0;
     }
-
-    groupRef.current.rotation.x += velRef.current.x;
-    groupRef.current.rotation.y += velRef.current.y;
   });
 
   return (
@@ -383,6 +389,7 @@ function Scene({ skillsData, positions, dragRef, velRef }: {
 function useGlobeDrag() {
   const velRef  = useRef({ x: AUTO_X, y: AUTO_Y });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
+  const rotDelta = useRef({ x: 0, y: 0 });
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -398,10 +405,16 @@ function useGlobeDrag() {
     const onMove = (e: PointerEvent) => {
       if (!dragRef.current.active) return;
       e.preventDefault();
-      const dx = (e.clientX - dragRef.current.lastX) * 0.009;
-      const dy = (e.clientY - dragRef.current.lastY) * 0.009;
+      const dx = (e.clientX - dragRef.current.lastX) * 0.005;
+      const dy = (e.clientY - dragRef.current.lastY) * 0.005;
+      
+      rotDelta.current.y += dx;
+      rotDelta.current.x += dy;
+      
+      // Update velocity for inertia when releasing
       velRef.current.y = dx;
       velRef.current.x = dy;
+
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
     };
@@ -421,7 +434,7 @@ function useGlobeDrag() {
     };
   }, []);
 
-  return { wrapRef, dragRef, velRef };
+  return { wrapRef, dragRef, velRef, rotDelta };
 }
 
 // ─── Main export ──────────────────────────────────────────────────────────────
@@ -464,7 +477,7 @@ export function Globe() {
         <directionalLight position={[0, -5, 5]} intensity={1.5} color="#ffffff" />
         <pointLight position={[5, 3, 5]} intensity={1.0} color="#00f0ff" distance={15} />
         <pointLight position={[-5, -4, 5]} intensity={0.8} color="#60a5fa" distance={15} />
-        <Scene skillsData={combinedSkillsData} positions={positions} dragRef={dragRef} velRef={velRef} />
+        <Scene skillsData={combinedSkillsData} positions={positions} dragRef={dragRef} velRef={velRef} rotDelta={rotDelta} />
       </Canvas>
     </div>
   );

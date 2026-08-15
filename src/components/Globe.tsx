@@ -365,35 +365,14 @@ function Scene({ skillsData, positions }: { skillsData: any[], positions: THREE.
     };
     const onUp = () => { dragRef.current.active = false; };
 
-    // Touch
-    const onTouchStart = (e: TouchEvent) => {
-      dragRef.current = { active: true, lastX: e.touches[0].clientX, lastY: e.touches[0].clientY };
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (!dragRef.current.active) return;
-      e.preventDefault();
-      const dx = (e.touches[0].clientX - dragRef.current.lastX) * 0.007;
-      const dy = (e.touches[0].clientY - dragRef.current.lastY) * 0.007;
-      velRef.current.y = dx;
-      velRef.current.x = dy;
-      dragRef.current.lastX = e.touches[0].clientX;
-      dragRef.current.lastY = e.touches[0].clientY;
-    };
-    const onTouchEnd = () => { dragRef.current.active = false; };
-
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('touchstart', onTouchStart, { passive: false });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', onTouchEnd);
+    
     return () => {
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
     };
   }, []);
 

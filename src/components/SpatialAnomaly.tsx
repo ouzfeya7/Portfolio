@@ -199,11 +199,30 @@ function CinematicRobot({ scenario, audio, activePose }: { scenario: Scenario, a
     let isOnRobot = false; // Le premier doigt est-il sur le robot ?
 
     const hitTest = (clientX: number, clientY: number) => {
-      const nx = (clientX / window.innerWidth) * 2 - 1;
+      const nx = (clientX / window.innerWidth)  * 2 - 1;
       const ny = -(clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
-      if (!hitboxRef.current) return false;
-      return raycaster.intersectObject(hitboxRef.current).length > 0;
+
+      // Assurer que la hitbox a ses matrices monde à jour avant le raycast
+      if (hitboxRef.current) {
+        hitboxRef.current.updateWorldMatrix(true, false);
+        const hits = raycaster.intersectObject(hitboxRef.current, false);
+        if (hits.length > 0) return true;
+      }
+
+      // Fallback : bounding-box screen-space autour de la position du robot
+      if (grp.current) {
+        const worldPos = new THREE.Vector3();
+        grp.current.getWorldPosition(worldPos);
+        const projected = worldPos.project(camera);
+        const sx = (projected.x  + 1) / 2 * window.innerWidth;
+        const sy = (-projected.y + 1) / 2 * window.innerHeight;
+        const hitRadius = Math.min(window.innerWidth, window.innerHeight) * 0.18;
+        const dist = Math.hypot(clientX - sx, clientY - sy);
+        if (dist < hitRadius) return true;
+      }
+
+      return false;
     };
 
     const captureCurrentState = () => {

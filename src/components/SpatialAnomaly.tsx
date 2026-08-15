@@ -139,34 +139,40 @@ function VirtualJoystick() {
     <div 
       style={{
         position: 'absolute',
-        bottom: '20px',
-        left: '20px',
+        // Right side, thumb zone, above mobile nav bar (~64px) + some breathing room
+        bottom: '80px',
+        right: '16px',
         width: '80px',
         height: '80px',
         borderRadius: '50%',
-        background: 'rgba(0, 240, 255, 0.1)',
-        border: '1px solid rgba(0, 240, 255, 0.3)',
+        background: 'rgba(0, 10, 20, 0.55)',
+        border: '1.5px solid rgba(0, 240, 255, 0.35)',
+        boxShadow: active ? '0 0 20px rgba(0,240,255,0.5)' : '0 4px 16px rgba(0,0,0,0.4)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         touchAction: 'none',
         zIndex: 1000,
-        opacity: active ? 1 : 0.6,
-        transition: 'opacity 0.2s',
+        opacity: active ? 1 : 0.65,
+        transition: 'opacity 0.2s, box-shadow 0.2s',
         pointerEvents: 'auto',
+        backdropFilter: 'blur(8px)',
       }}
       ref={baseRef}
     >
+      {/* Cross guide lines */}
+      <div style={{ position: 'absolute', width: '60%', height: '1px', background: 'rgba(0,240,255,0.15)' }} />
+      <div style={{ position: 'absolute', width: '1px', height: '60%', background: 'rgba(0,240,255,0.15)' }} />
       <div 
         ref={stickRef}
         style={{
-          width: '40px',
-          height: '40px',
+          width: '38px',
+          height: '38px',
           borderRadius: '50%',
-          background: 'rgba(0, 240, 255, 0.5)',
-          boxShadow: '0 0 10px rgba(0,240,255,0.8)',
+          background: 'radial-gradient(circle at 35% 35%, rgba(0,240,255,0.9), rgba(0,120,200,0.6))',
+          boxShadow: '0 0 12px rgba(0,240,255,0.7), inset 0 1px 2px rgba(255,255,255,0.3)',
           pointerEvents: 'none',
-          transition: active ? 'none' : 'transform 0.2s ease-out',
+          transition: active ? 'none' : 'transform 0.25s cubic-bezier(0.2,0.8,0.2,1)',
         }}
       />
     </div>
@@ -1786,65 +1792,57 @@ export function SpatialAnomaly() {
     >
       {/* === PANNEAU DE CONTRÔLE HUD / BOUTON STYLISÉ === */}
       {!isCtrlOpen ? (
+        /* Bouton compact en haut à droite */
         <button
           onClick={() => setIsCtrlOpen(true)}
           aria-label="Ouvrir le panneau de contrôle du robot"
-          className="absolute md:bottom-6 bottom-24 md:left-6 left-4 pointer-events-auto z-50 group flex items-center gap-3 px-4 py-2.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer"
+          className="pointer-events-auto z-50 group"
           style={{
-            background: 'linear-gradient(135deg, rgba(5,15,25,0.9) 0%, rgba(0,40,60,0.85) 100%)',
-            border: '1px solid rgba(0,240,255,0.4)',
-            boxShadow: '0 0 20px rgba(0,240,255,0.25), inset 0 1px 0 rgba(0,240,255,0.2)',
+            position: 'absolute',
+            top: '16px',
+            right: '16px',
+            width: '46px',
+            height: '46px',
+            borderRadius: '14px',
+            background: 'linear-gradient(135deg, rgba(5,15,25,0.92) 0%, rgba(0,40,60,0.88) 100%)',
+            border: '1px solid rgba(0,240,255,0.45)',
+            boxShadow: '0 0 18px rgba(0,240,255,0.2), inset 0 1px 0 rgba(0,240,255,0.18)',
             backdropFilter: 'blur(16px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            transition: 'all 0.2s',
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.borderColor = 'rgba(0,240,255,0.9)';
-            e.currentTarget.style.boxShadow = '0 0 30px rgba(0,240,255,0.6), inset 0 1px 0 rgba(0,240,255,0.4)';
+            e.currentTarget.style.boxShadow = '0 0 28px rgba(0,240,255,0.55), inset 0 1px 0 rgba(0,240,255,0.35)';
+            e.currentTarget.style.transform = 'scale(1.08)';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = 'rgba(0,240,255,0.4)';
-            e.currentTarget.style.boxShadow = '0 0 20px rgba(0,240,255,0.25), inset 0 1px 0 rgba(0,240,255,0.2)';
+            e.currentTarget.style.borderColor = 'rgba(0,240,255,0.45)';
+            e.currentTarget.style.boxShadow = '0 0 18px rgba(0,240,255,0.2), inset 0 1px 0 rgba(0,240,255,0.18)';
+            e.currentTarget.style.transform = 'scale(1)';
           }}
         >
-          {/* Icône Robot avec halo animé */}
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-teal/10 border border-teal/40 group-hover:bg-teal/25 transition-colors text-teal group-hover:text-white">
-            <Bot className="w-4 h-4" />
+          <div style={{ position: 'relative', color: '#00f0ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Bot style={{ width: '20px', height: '20px' }} />
             {isListening && (
               <>
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88] animate-ping" />
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#00ff88]" />
+                <span style={{ position: 'absolute', top: '-5px', right: '-5px', width: '8px', height: '8px', borderRadius: '50%', background: '#00ff88', animation: 'ping 1s infinite' }} />
+                <span style={{ position: 'absolute', top: '-5px', right: '-5px', width: '8px', height: '8px', borderRadius: '50%', background: '#00ff88' }} />
               </>
             )}
-          </div>
-
-          <div className="flex flex-col text-left font-mono">
-            <span className="text-[11px] font-bold tracking-widest text-teal uppercase group-hover:text-white transition-colors">
-              CTRL ROBOT
-            </span>
-            <span className="text-[8px] text-gray-400 tracking-wider">
-              {isListening ? 'MICRO ACTIF · EN ÉCOUTE' : 'CLIQUEZ POUR CONTRÔLER'}
-            </span>
-          </div>
-
-          {/* Indicateur de statut en ligne */}
-          <div className="flex items-center gap-1.5 ml-1 pl-2 border-l border-white/10">
-            <div
-              className="w-2 h-2 rounded-full"
-              style={{
-                background: isListening ? '#00ff88' : '#00f0ff',
-                boxShadow: isListening ? '0 0 8px #00ff88' : '0 0 6px #00f0ff',
-                animation: isListening ? 'pulse 1.5s infinite' : 'none',
-              }}
-            />
           </div>
         </button>
       ) : (
         /* HUD de contrôle robot (V2 - Épuré et futuriste) */
         <div style={{
           position: 'absolute',
-          top: '20px',
-          left: '20px',
+          top: '16px',
+          right: '16px',
           width: '90%',
-          maxWidth: '300px',
+          maxWidth: '280px',
           background: 'transparent',
           backdropFilter: 'blur(12px)',
           border: '1px solid rgba(0, 240, 255, 0.15)',

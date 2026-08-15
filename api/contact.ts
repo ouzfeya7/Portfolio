@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { contactSchema } from '../src/lib/validations/contact.js';
+import { contactSchema } from '../src/lib/validations/contact';
 import DOMPurify from 'isomorphic-dompurify';
 import { Resend } from 'resend';
 

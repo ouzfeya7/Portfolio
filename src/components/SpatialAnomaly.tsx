@@ -2132,7 +2132,7 @@ export function SpatialAnomaly() {
       <Canvas
         style={{ pointerEvents: 'none' }}
         camera={{ position: [0, 0, 9], fov: 50 }}
-        shadows
+        shadows={{ type: THREE.PCFShadowMap }}
         gl={{
           antialias: true,
           alpha: true,

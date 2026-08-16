@@ -53,6 +53,76 @@ export default defineConfig(({ mode }) => {
               res.end(JSON.stringify({ error: 'Internal Server Error' }));
             }
           });
+          server.middlewares.use('/api/contact', (req, res) => {
+            res.setHeader('Content-Type', 'application/json');
+            if (req.method !== 'POST') {
+              res.statusCode = 405;
+              res.end(JSON.stringify({ error: 'Method not allowed' }));
+              return;
+            }
+            let body = '';
+            req.on('data', chunk => { body += chunk.toString(); });
+            req.on('end', async () => {
+              try {
+                const data = JSON.parse(body);
+                const { name, email, subject, message } = data;
+
+                // Validation minimale
+                if (!name || !email || !subject || !message) {
+                  res.statusCode = 400;
+                  res.end(JSON.stringify({ error: 'Champs manquants.' }));
+                  return;
+                }
+
+                const resendKey = env.RESEND_API_KEY;
+                if (!resendKey) {
+                  res.statusCode = 500;
+                  res.end(JSON.stringify({ error: 'RESEND_API_KEY manquante dans .env' }));
+                  return;
+                }
+
+                const toEmail = env.RESEND_TO_EMAIL || 'fayette0103@gmail.com';
+                const fromEmail = env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+
+                const emailRes = await fetch('https://api.resend.com/emails', {
+                  method: 'POST',
+                  headers: {
+                    'Authorization': `Bearer ${resendKey}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    from: `Portfolio Contact <${fromEmail}>`,
+                    to: [toEmail],
+                    reply_to: email,
+                    subject: `[Portfolio] ${subject}`,
+                    html: `
+                      <h2>Nouveau message de ${name}</h2>
+                      <p><strong>Email :</strong> ${email}</p>
+                      <p><strong>Sujet :</strong> ${subject}</p>
+                      <hr/>
+                      <p>${message.replace(/\n/g, '<br/>')}</p>
+                    `,
+                  }),
+                });
+
+                const result = await emailRes.json() as any;
+                if (!emailRes.ok) {
+                  console.error('[DEV /api/contact] Resend error:', result);
+                  res.statusCode = 500;
+                  res.end(JSON.stringify({ error: result?.message || 'Erreur Resend' }));
+                  return;
+                }
+
+                console.log('[DEV /api/contact] Email envoyé via Resend, id:', result.id);
+                res.statusCode = 200;
+                res.end(JSON.stringify({ success: true, message: 'Message envoyé avec succès.' }));
+              } catch (err) {
+                console.error('[DEV /api/contact] Exception:', err);
+                res.statusCode = 500;
+                res.end(JSON.stringify({ error: 'Erreur interne' }));
+              }
+            });
+          });
 
           // ─── Chat AI endpoint (Gemini) — inline implementation ──────────
           server.middlewares.use('/api/chat', (req, res) => {

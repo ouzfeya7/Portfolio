@@ -373,7 +373,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
               </button>
             </div>
             
-            <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-1" style={{ scrollbarWidth: 'none' }}>
+            <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-1 relative" style={{ scrollbarWidth: 'none' }}>
               {sessions.map(session => (
                 <div
                   key={session.id}
@@ -446,7 +446,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
             <div
               ref={scrollRef}
               data-lenis-prevent="true"
-              className="flex-1 overflow-y-auto px-4 py-4 space-y-4 overscroll-contain touch-pan-y"
+              className="flex-1 overflow-y-auto px-4 py-4 space-y-4 overscroll-contain touch-pan-y relative"
               style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(0,240,255,0.2) transparent' }}
             >
               <AnimatePresence initial={false}>

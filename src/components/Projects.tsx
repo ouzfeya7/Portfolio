@@ -80,20 +80,20 @@ const pinnedProjects = [
   },
   {
     id: 'ummisco',
-    name: 'UMMISCO Frontend',
+    name: 'NEXUS-UMMISCO',
     description:
-      'Plateforme web frontend pour l’Unité de Modélisation Mathématique et Informatique des Systèmes Complexes.',
+      'Plateforme web complète pour l’Unité de Modélisation Mathématique et Informatique des Systèmes Complexes.',
     longDescription:
-      'Interface utilisateur moderne et réactive développée pour UMMISCO, facilitant l’accès aux ressources de modélisation mathématique et aux données de recherche. L’application offre une navigation fluide et des composants visuels avancés pour présenter les travaux scientifiques et l’organisation de l’unité.',
-    language: 'React',
-    color: '#61dafb',
+      'Plateforme web robuste développée pour UMMISCO, facilitant l’accès aux ressources de modélisation mathématique et aux données de recherche. L’application offre une navigation fluide, une architecture Full Stack et des composants visuels avancés pour présenter les travaux scientifiques et l’organisation de l’unité.',
+    language: 'TypeScript',
+    color: '#3178c6',
     stars: 0,
     forks: 0,
-    tags: ['React', 'Frontend', 'Web', 'Tailwind CSS', 'UI/UX'],
+    tags: ['React', 'TypeScript', 'Full Stack', 'Tailwind CSS', 'API'],
     github: 'https://github.com/ouzfeya7/NEXUS-UMMISCO',
     demo: 'https://ummisco-frontend.onrender.com',
     image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1000',
-    category: 'Frontend',
+    category: 'Full Stack',
   },
   {
     id: 'portfolio',
@@ -318,7 +318,7 @@ export function Projects() {
                   </span>
                 </div>
               </div>
-              <ul data-lenis-prevent="true" className="divide-y divide-teal-500/10 max-h-128.75 overflow-y-scroll overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20 custom-scrollbar">
+              <ul data-lenis-prevent="true" className="divide-y divide-teal-500/10 max-h-128.75 overflow-y-scroll overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20 custom-scrollbar relative">
                 {repoList.map((repo) => (
                   <li key={repo.name}>
                     <a
@@ -509,7 +509,7 @@ export function Projects() {
                 </div>
 
                 {/* Modal body */}
-                <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20">
+                <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-teal-500/20 relative">
                   <div className="grid md:grid-cols-3 gap-10">
                     <div className="md:col-span-2 space-y-6">
                       <div>

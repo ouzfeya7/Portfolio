@@ -1,7 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { contactSchema } from '../src/lib/validations/contact';
-import DOMPurify from 'isomorphic-dompurify';
 import { Resend } from 'resend';
+
+// ── Fonction simple pour échapper le HTML (évite isomorphic-dompurify qui peut crasher Vercel) ──
+function escapeHtml(unsafe: string) {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
 
 // ── Singleton : instancié une seule fois au démarrage du module ──────────────
 // Évite de re-créer l'instance à chaque requête (gain de ~50-100ms).
@@ -65,10 +74,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const [turnstileOk, sanitizedName, sanitizedEmail, sanitizedSubject, sanitizedMessage] =
       await Promise.all([
         verifyTurnstile(cfTurnstileResponse, ip),
-        Promise.resolve(DOMPurify.sanitize(name)),
-        Promise.resolve(DOMPurify.sanitize(email)),
-        Promise.resolve(DOMPurify.sanitize(subject)),
-        Promise.resolve(DOMPurify.sanitize(message)),
+        Promise.resolve(escapeHtml(name)),
+        Promise.resolve(escapeHtml(email)),
+        Promise.resolve(escapeHtml(subject)),
+        Promise.resolve(escapeHtml(message)),
       ]);
 
     if (!turnstileOk) {

@@ -1,6 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { contactSchema } from '../src/lib/validations/contact';
+import { z } from 'zod';
 import { Resend } from 'resend';
+
+// ── Schéma de validation inline (évite l'import cross-module src/ -> api/ qui
+//    casse le moduleResolution node16 de Vercel avec l'erreur TS2835) ─────────
+const contactSchema = z.object({
+  name: z.string().min(2).max(100).trim(),
+  email: z.string().email().max(150).trim().toLowerCase(),
+  subject: z.string().min(5).max(150).trim(),
+  message: z.string().min(10).max(5000).trim(),
+  _hp: z.string().max(0).optional().or(z.literal('')),
+  cfTurnstileResponse: z.string().min(1, 'La vérification anti-robot a échoué.'),
+  timeToFill: z.number().optional(),
+});
 
 // ── Fonction simple pour échapper le HTML (évite isomorphic-dompurify qui peut crasher Vercel) ──
 function escapeHtml(unsafe: string) {

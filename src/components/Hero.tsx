@@ -378,7 +378,7 @@ export function Hero() {
             {/* Code */}
             <div
               data-lenis-prevent="true"
-              className="p-4 sm:p-5 overflow-x-auto overscroll-contain touch-pan-x scrollbar-thin scrollbar-thumb-teal-500/20"
+              className="p-4 sm:p-5 overflow-x-auto overscroll-contain touch-pan-x scrollbar-thin scrollbar-thumb-teal-500/20 relative"
               style={{ background: '#0d0d0d' }}
             >
               <div className="text-xs sm:text-sm">

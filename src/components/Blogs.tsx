@@ -45,24 +45,28 @@ dist/assets/index-[hash].css      24.15 kB
 [Lighthouse] Performance: 98 | Accessibilité: 100 | PWA: 100`,
   },
   {
-    id: 'ummisco-frontend',
-    title: 'UMMISCO : Concevoir une interface pour la modélisation scientifique',
+    id: 'nexus-ummisco',
+    title: 'NEXUS-UMMISCO : Concevoir une plateforme pour la modélisation scientifique',
     description:
-      'Création d’une plateforme web frontend moderne pour l’Unité de Modélisation Mathématique et Informatique des Systèmes Complexes, facilitant l’accès aux ressources de recherche.',
+      'Création d’une plateforme web full stack moderne pour l’Unité de Modélisation Mathématique et Informatique des Systèmes Complexes, facilitant l’accès aux ressources de recherche.',
     content:
-      '## 1. Rendre la science accessible\n\nL\'UMMISCO (Unité de Modélisation Mathématique et Informatique des Systèmes Complexes) traite des données et des modèles hautement spécialisés. L\'objectif de ce projet frontend était de concevoir une interface utilisateur capable de présenter de manière claire et didactique les travaux de recherche, l\'organisation de l\'unité et les publications scientifiques.\n\n## 2. Développement de l\'interface\n\nDéveloppée en React, la plateforme a été pensée pour offrir une navigation fluide et intuitive. L\'accent a été mis sur la hiérarchisation de l\'information et l\'utilisation de composants visuels modernes.\n\n• Architecture Composants : Utilisation de composants React réutilisables pour assurer une cohérence visuelle sur l\'ensemble des pages (équipes de recherche, publications, actualités).\n• Design System : Implémentation d\'un système de design sur mesure avec Tailwind CSS, reflétant l\'identité institutionnelle tout en apportant une touche de modernité (micro-interactions, typographie soignée).\n\n💡 Enseignement clé : Le design d\'interfaces pour le milieu académique nécessite un équilibre délicat entre rigueur scientifique et accessibilité visuelle pour le grand public.',
+      '## 1. Rendre la science accessible\n\nL\'UMMISCO (Unité de Modélisation Mathématique et Informatique des Systèmes Complexes) traite des données et des modèles hautement spécialisés. L\'objectif de ce projet était de concevoir une plateforme complète capable de gérer et présenter de manière claire et didactique les travaux de recherche, l\'organisation de l\'unité et les publications scientifiques.\n\n## 2. Développement Full Stack\n\nDéveloppée de bout en bout, la plateforme a été pensée pour offrir une gestion robuste des données et une navigation fluide et intuitive. L\'accent a été mis sur la hiérarchisation de l\'information et la performance globale.\n\n• Architecture Full Stack : Conception d\'une API performante couplée à une interface React réactive pour assurer un accès rapide aux ressources (équipes de recherche, publications, actualités).\n• Design System : Implémentation d\'un système de design sur mesure avec Tailwind CSS, reflétant l\'identité institutionnelle tout en apportant une touche de modernité.\n\n💡 Enseignement clé : Le développement de plateformes pour le milieu académique nécessite un équilibre délicat entre rigueur scientifique, gestion des données complexes et accessibilité pour le grand public.',
     date: 'Mis à jour récemment',
     readTime: '4 min de lecture',
-    tags: ['React', 'Frontend', 'Tailwind CSS', 'UI/UX', 'Web'],
+    tags: ['React', 'Full Stack', 'Tailwind CSS', 'UI/UX', 'Web'],
     pinned: false,
     image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=1000',
     terminalContent: `faye@system:~/NEXUS-UMMISCO$ npm run start
-> ummisco-frontend@1.0.0 start
-> react-scripts start
+> nexus-ummisco@1.0.0 start
+> node server.js & react-scripts start
 
+[API] Server listening on port 5000
+[API] Connected to Database
 Starting the development server...
+
 Compiled successfully!
-You can now view ummisco-frontend in the browser.`,
+
+You can now view nexus-ummisco in the browser.`,
   },
   {
     id: 'portfolio-3d-architecture',
@@ -344,7 +348,7 @@ export function Blogs() {
                 </div>
 
                 {/* Content */}
-                <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-orange-500/20">
+                <div data-lenis-prevent="true" className="p-6 sm:p-10 overflow-y-auto overscroll-contain touch-pan-y scrollbar-thin scrollbar-thumb-orange-500/20 relative">
                   <div className="space-y-4">
                     {selectedBlog.content.split('\n\n').map((paragraph, idx) => {
                       if (paragraph.startsWith('## ')) {

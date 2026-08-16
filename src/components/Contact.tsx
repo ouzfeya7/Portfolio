@@ -169,7 +169,13 @@ export function Contact() {
         body: JSON.stringify(payload),
       });
 
-      const result = await response.json();
+      const contentType = response.headers.get('content-type');
+      let result;
+      if (contentType && contentType.includes('application/json')) {
+        result = await response.json();
+      } else {
+        result = { success: false, error: `Erreur serveur: ${response.statusText}` };
+      }
 
       if (response.ok && result.success) {
         setStatus('success');
@@ -178,7 +184,6 @@ export function Contact() {
       } else {
         console.error('API Error:', result.error || 'Unknown error');
         setStatus('error');
-        // If turnstile failed, might want to reset it (Turnstile widget handles its own expiration but good practice)
         setTimeout(() => setStatus('idle'), 5000);
       }
     } catch (error) {
@@ -231,7 +236,7 @@ export function Contact() {
               </div>
               <div className="w-12" />
             </div>
-            <div data-lenis-prevent="true" className="p-6 overflow-x-auto overscroll-contain touch-pan-x grow">
+            <div data-lenis-prevent="true" className="p-6 overflow-x-auto overscroll-contain touch-pan-x grow relative">
               <CodeTypingBlock lines={contactCodeLines} typingSpeed={80} initialDelay={400} />
             </div>
 
@@ -409,7 +414,7 @@ export function Contact() {
                 {/* Cloudflare Turnstile */}
                 <div className="pt-2">
                   <Turnstile
-                    siteKey="1x00000000000000000000AA" // Clé de test "Toujours valide". À remplacer par la vraie clé en prod.
+                    siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'}
                     onSuccess={(token) => {
                       setTurnstileToken(token);
                       if (errors.cfTurnstileResponse) {

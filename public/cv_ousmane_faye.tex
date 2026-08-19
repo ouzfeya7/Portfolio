@@ -1,0 +1,102 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{left=1.5cm, right=1.5cm, top=1.5cm, bottom=1.5cm}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fontawesome5}
+\usepackage{parskip}
+
+% Colors based on the Adama Thiam CV image
+\definecolor{primary}{RGB}{30, 80, 150} % Blue color for headings
+\definecolor{text}{RGB}{0, 0, 0}
+\definecolor{graytext}{RGB}{80, 80, 80}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    filecolor=primary,      
+    urlcolor=primary,
+}
+
+% Format sections
+\titleformat{\section}{\large\bfseries\color{primary}}{}{0em}{}[\vspace{-0.5em}\rule{\linewidth}{0.5pt}]
+\titlespacing{\section}{0pt}{1.5ex}{1ex}
+
+% Custom commands
+\newcommand{\cvitem}[2]{
+  \textbf{#1} \hfill #2\\
+}
+\newcommand{\cvsubitem}[2]{
+  \textit{#1} \hfill \textit{#2}\\
+}
+
+\begin{document}
+\pagestyle{empty}
+
+% HEADER
+\begin{center}
+    {\huge \textbf{OUSMANE FAYE}}\\[0.5em]
+    Dakar, Sénégal \quad \textbullet \quad +221 77 346 96 16\\[0.2em]
+    \faEnvelope\ \href{mailto:of.faye7@gmail.com}{of.faye7@gmail.com} \quad
+    \faGithub\ \href{https://github.com/ouzfeya7}{Github} \quad
+    \faLinkedin\ \href{https://linkedin.com/in/ousmane-faye-3b41192a9}{LinkedIn}\\[0.5em]
+    {\large \textbf{RECHERCHE OPPORTUNITÉS DE STAGE — INGÉNIERIE LOGICIELLE}}
+\end{center}
+
+\vspace{-1em}
+
+% PROFIL
+\section*{Profil}
+Élève-Ingénieur en Génie Logiciel à l'École Supérieure Polytechnique de Dakar et Président Adjoint de la Commission IT du CEE. Je conjugue une solide maîtrise de la programmation et de la conception logicielle à une curiosité pour les systèmes complexes et les technologies innovantes. Motivé et adaptable, je cherche à mettre mes compétences au service de projets interdisciplinaires et durables.
+
+% FORMATION
+\section*{Formation}
+\cvitem{Cycle Ingénieur de Conception en Informatique (DIC1)}{Oct. 2025 -- Juil. 2028}
+\cvsubitem{École Supérieure Polytechnique --- Dakar}{}
+
+\vspace{0.3em}
+\cvitem{Diplôme Universitaire de Technologie (Option Informatique)}{2024 -- 2025}
+\cvsubitem{École Supérieure Polytechnique --- Dakar \quad (Mention Très Bien)}{}
+
+\vspace{0.3em}
+\cvitem{Baccalauréat Scientifique --- Série S1}{2022 -- 2023}
+\cvsubitem{Lycée Abdoulaye Sadji de Rufisque \quad (Mention Assez Bien)}{}
+
+% EXPÉRIENCE PROFESSIONNELLE
+\section*{Expérience \& Engagements}
+\cvitem{Président Adjoint de la Commission IT --- CEE}{2025 -- présent}
+Co-direction des initiatives technologiques, orchestration de solutions logicielles scalables et gestion de projets techniques au sein de la commission informatique du club des élèves.
+
+% PROJETS INFORMATIQUES
+\section*{Projets informatiques}
+\textbf{TranspoBot} \hfill \textit{IA \& Full Stack}\\
+--- Système de gestion de transport urbain piloté par l'IA (Text-to-SQL) permettant d'interroger les données en langage naturel. Implémenté avec \textbf{TypeScript}, \textbf{React}, \textbf{Node.js} et \textbf{PostgreSQL}.
+
+\vspace{0.3em}
+\textbf{Xéétali Health} \hfill \textit{PWA \& Santé}\\
+--- Plateforme PWA de gestion moderne pour les banques de sang (CNTS). Suivi sécurisé des données de santé avec une interface optimisée pour mobile (\textbf{React}, \textbf{TypeScript}, \textbf{Tailwind CSS}).
+
+\vspace{0.3em}
+\textbf{NEXUS-UMMISCO} \hfill \textit{Web Full Stack}\\
+--- Plateforme web robuste facilitant l'accès aux ressources de modélisation mathématique et aux données de recherche. Composants visuels avancés et architecture Full Stack.
+
+\vspace{0.3em}
+\textbf{EDCONNEKT} \hfill \textit{Java Spring Boot \& React}\\
+--- Application web de suivi individualisé des élèves. Développement backend en \textbf{Java / Spring Boot} (endpoints REST), frontend \textbf{React}, persistance \textbf{SQL} et intégration \textbf{Docker} / CI-CD.
+
+% COMPÉTENCES
+\section*{Compétences}
+\textbf{Langues :} Français (courant), Anglais (intermédiaire), Wolof (courant)\\
+\textbf{Langages :} TypeScript, JavaScript, Java, Python, PHP, C, C++\\
+\textbf{Web \& API :} React, Next.js, Node.js (Express), Spring Boot, Django, Tailwind CSS, HTML/CSS, REST, GraphQL\\
+\textbf{Bases de données :} MySQL, PostgreSQL, Oracle DB, MongoDB, Redis\\
+\textbf{DevOps \& Outils :} Git, GitHub Actions, Docker, AWS, Linux, CI/CD\\
+\textbf{Soft Skills :} Travail d'équipe, gestion du temps, leadership, communication efficace, pensée critique\\
+\textbf{Certifications :} Développement Web Avancé (OpenClassrooms), Data Comm. and Network (Huawei)
+
+\end{document}

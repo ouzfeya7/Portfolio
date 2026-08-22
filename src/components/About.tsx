@@ -1,6 +1,189 @@
-import { Terminal, Cpu, CodeXml, Download, MapPin, Calendar } from 'lucide-react';
-import profileImg from '../assets/ma-photo.jpeg';
+import { Terminal, Cpu, CodeXml, Download, MapPin, Calendar, Sparkles } from "lucide-react";
+import profileImg from "../assets/lafayette.jpg";
+import { useRef, useState, useCallback } from "react";
 
+// -- Premium Profile Card --------------------------------------------------
+function ProfileCard() {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
+  const [hovered, setHovered] = useState(false);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setTilt({ x: ((y / rect.height) - 0.5) * -10, y: ((x / rect.width) - 0.5) * 10 });
+    setGlare({ x: (x / rect.width) * 100, y: (y / rect.height) * 100, opacity: 1 });
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    setHovered(false);
+    setTilt({ x: 0, y: 0 });
+    setGlare(prev => ({ ...prev, opacity: 0 }));
+  }, []);
+
+  return (
+    <div
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={handleMouseLeave}
+      className="relative select-none"
+      style={{ perspective: "1200px" }}
+    >
+      {/* Ambient glow border */}
+      <div
+        className="absolute -inset-px rounded-2xl pointer-events-none transition-all duration-700"
+        style={{
+          background: hovered
+            ? "linear-gradient(135deg, rgba(0,240,255,0.35) 0%, rgba(249,115,22,0.25) 50%, rgba(0,240,255,0.15) 100%)"
+            : "linear-gradient(135deg, rgba(0,240,255,0.08) 0%, rgba(249,115,22,0.04) 100%)",
+          filter: "blur(1px)",
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Tilt card */}
+      <div
+        style={{
+          transform: `perspective(1200px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale(${hovered ? 1.02 : 1})`,
+          transition: hovered ? "transform 0.12s ease-out" : "transform 0.6s cubic-bezier(0.23,1,0.32,1)",
+          transformStyle: "preserve-3d",
+          boxShadow: hovered ? "0 40px 80px rgba(0,0,0,0.7), 0 0 50px rgba(0,240,255,0.12)" : "0 24px 60px rgba(0,0,0,0.5)",
+        }}
+        className="relative rounded-2xl overflow-hidden"
+      >
+        {/* Full photo — natural aspect ratio */}
+        <div className="relative w-full" style={{ aspectRatio: "3/4" }}>
+          <img
+            src={profileImg}
+            alt="Ousmane Faye — Ingénieur Full Stack, ESP Dakar"
+            className="w-full h-full object-cover"
+            style={{
+              objectPosition: "center 10%",
+              filter: hovered ? "brightness(1.08) saturate(1.1)" : "brightness(0.92)",
+              transition: "filter 0.5s ease",
+            }}
+            loading="eager"
+            onError={(e) => {
+              e.currentTarget.src = "https://ui-avatars.com/api/?name=Ousmane+Faye&background=00f0ff&color=0a0a0a&size=600&bold=true";
+            }}
+          />
+
+          {/* Bottom gradient for identity panel readability */}
+          <div
+            className="absolute inset-x-0 bottom-0 pointer-events-none"
+            style={{ height: "50%", background: "linear-gradient(to top, rgba(4,4,4,0.97) 0%, rgba(4,4,4,0.6) 50%, transparent 100%)" }}
+            aria-hidden="true"
+          />
+
+          {/* Cursor glare */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              opacity: glare.opacity * 0.3,
+              background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(0,240,255,0.45) 0%, rgba(255,200,100,0.1) 30%, transparent 60%)`,
+              mixBlendMode: "screen",
+              transition: "opacity 0.25s ease",
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Scan line on hover */}
+          <div
+            className="absolute left-0 right-0 h-px pointer-events-none z-20"
+            style={{
+              background: "linear-gradient(90deg, transparent 0%, rgba(0,240,255,0.95) 25%, rgba(249,115,22,0.8) 75%, transparent 100%)",
+              boxShadow: "0 0 12px rgba(0,240,255,0.7)",
+              top: hovered ? "100%" : "-2px",
+              transition: hovered ? "top 1.8s cubic-bezier(0.4,0,0.2,1)" : "top 0s",
+            }}
+            aria-hidden="true"
+          />
+
+          {/* -- Identity panel — always visible -- */}
+          <div className="absolute inset-x-0 bottom-0 p-5 z-10">
+            {/* Status row */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"
+                  style={{ boxShadow: "0 0 8px rgba(0,240,255,0.9)" }}
+                />
+                <span className="text-[9px] font-mono text-teal-400 tracking-[0.2em] uppercase">
+                  En ligne · Disponible
+                </span>
+              </div>
+              <Sparkles className="w-3.5 h-3.5 text-yellow-400/70" />
+            </div>
+
+            {/* Name */}
+            <h3 className="text-white font-bold text-2xl leading-tight" style={{ textShadow: "0 2px 16px rgba(0,0,0,0.9)" }}>
+              Ousmane Faye
+            </h3>
+            <p className="text-teal-400 font-mono text-xs tracking-widest mt-1 mb-4">
+              Élève Ingénieur · Full Stack · ESP Dakar
+            </p>
+
+            {/* Info chips 2×2 — always visible */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {[
+                { Icon: MapPin, label: "Dakar, Sénégal" },
+                { Icon: Calendar, label: "DIC1 · 2025–2028" },
+                { Icon: Terminal, label: "Prés. Adj. IT CEE" },
+                { Icon: Cpu, label: "React · Spring Boot" },
+              ].map(({ Icon, label }) => (
+                <div
+                  key={label}
+                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"
+                  style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(10px)", border: "1px solid rgba(0,240,255,0.18)" }}
+                >
+                  <Icon className="w-2.5 h-2.5 text-teal-400 shrink-0" />
+                  <span className="text-[9px] font-mono text-gray-200 truncate">{label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Corner brackets */}
+        {[
+          "top-2 left-2 border-t-2 border-l-2",
+          "top-2 right-2 border-t-2 border-r-2",
+          "bottom-2 left-2 border-b-2 border-l-2",
+          "bottom-2 right-2 border-b-2 border-r-2",
+        ].map((cls, i) => (
+          <div
+            key={i}
+            className={`absolute w-5 h-5 rounded-sm ${cls} pointer-events-none transition-all duration-500`}
+            style={{ borderColor: hovered ? "rgba(0,240,255,0.75)" : "rgba(0,240,255,0.25)" }}
+            aria-hidden="true"
+          />
+        ))}
+      </div>
+
+      {/* Status pill */}
+      <div className="mt-3 flex justify-center">
+        <span
+          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-mono tracking-widest font-bold transition-all duration-400"
+          style={{
+            background: hovered ? "rgba(0,240,255,0.12)" : "rgba(0,240,255,0.06)",
+            border: `1px solid ${hovered ? "rgba(0,240,255,0.55)" : "rgba(0,240,255,0.2)"}`,
+            color: "#00f0ff",
+            boxShadow: hovered ? "0 0 24px rgba(0,240,255,0.18)" : "none",
+          }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
+          DISPONIBLE · STAGE 2026
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// -- Main export -----------------------------------------------------------
 export function About() {
   return (
     <section
@@ -9,168 +192,58 @@ export function About() {
       className="min-h-screen flex items-center py-16 sm:py-20 px-4 sm:px-6 lg:px-16 relative z-10"
     >
       <div className="max-w-6xl mx-auto w-full">
-        {/* Section header */}
+        {/* Header */}
         <div className="flex items-center gap-4 mb-12">
-          <span className="text-teal-400 font-mono font-bold text-xl" aria-hidden="true">
-            &gt;_
-          </span>
-          <h2
-            id="about-heading"
-            className="font-mono text-2xl lg:text-3xl font-bold"
-          >
-            # Ã€ propos
+          <span className="text-teal-400 font-mono font-bold text-xl" aria-hidden="true">&gt;_</span>
+          <h2 id="about-heading" className="font-mono text-2xl lg:text-3xl font-bold">
+            # À propos
           </h2>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 items-start">
 
-          {/* â”€â”€ Left â€” Profile card â”€â”€ */}
-          <div className="relative group">
-            <div
-              className="relative terminal-card p-8 overflow-hidden backdrop-blur-xl bg-[#0a0a0a]/60 transition-colors duration-500 group-hover:bg-[#0a0a0a]/80"
-              style={{ boxShadow: '0 0 30px rgba(0, 240, 255, 0.05)' }}
-            >
-              {/* Teal border glow */}
-              <div
-                className="absolute inset-0 rounded-[10px] border border-teal-500/20 pointer-events-none group-hover:border-teal-500/40 transition-colors duration-500"
-                aria-hidden="true"
-              />
-              <div
-                className="absolute inset-0 rounded-[10px]"
-                style={{ background: 'linear-gradient(135deg, rgba(0,240,255,0.05) 0%, transparent 60%)' }}
-                aria-hidden="true"
-              />
-
-              {/* Avatar */}
-              <div className="relative w-32 h-32 sm:w-40 sm:h-40 mx-auto mb-8" aria-hidden="true">
-                <div
-                  className="absolute inset-0 rounded-full border border-teal-500/30 animate-spin-slow-reverse group-hover:border-teal-400/60 transition-colors duration-500"
-                  style={{ borderTopColor: 'transparent', borderBottomColor: 'transparent' }}
-                />
-                <div
-                  className="absolute inset-2 rounded-full border border-yellow-400/30 animate-spin-slow group-hover:border-yellow-300/60 transition-colors duration-500"
-                  style={{ borderLeftColor: 'transparent', borderRightColor: 'transparent' }}
-                />
-                <div className="absolute inset-4 rounded-full overflow-hidden">
-                  <img
-                    alt="Ousmane Faye â€” IngÃ©nieur Logiciel"
-                    src={profileImg}
-                    width={128}
-                    height={128}
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        'https://ui-avatars.com/api/?name=Ousmane+Faye&background=00f0ff&color=0a0a0a&size=256&bold=true';
-                    }}
-                    className="w-full h-full object-cover transition-all duration-700"
-                  />
-                </div>
-                {/* Online indicator */}
-                <div
-                  className="absolute bottom-4 right-4 w-3.5 h-3.5 bg-teal-400 rounded-full border-2 border-[#141414] animate-pulse"
-                  style={{ boxShadow: '0 0 10px rgba(0,240,255,0.8)' }}
-                />
-              </div>
-
-              {/* Info table */}
-              <dl className="font-mono text-sm space-y-3 relative z-10">
-                <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
-                  <dt className="text-gray-500 text-xs tracking-wider uppercase">Nom</dt>
-                  <dd className="text-teal-400 font-bold tracking-widest text-xs group-hover:text-teal-300 transition-colors">
-                    OUSMANE FAYE
-                  </dd>
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
-                  <dt className="text-gray-500 text-xs tracking-wider uppercase">RÃ´le</dt>
-                  <dd className="text-yellow-400 text-xs">INGÃ‰NIEUR_FULL_STACK</dd>
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
-                  <dt className="text-gray-500 text-xs tracking-wider uppercase flex items-center gap-1">
-                    <MapPin className="w-3 h-3" aria-hidden="true" /> Localisation
-                  </dt>
-                  <dd className="text-white text-xs">Dakar, SÃ©nÃ©gal</dd>
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
-                  <dt className="text-gray-500 text-xs tracking-wider uppercase flex items-center gap-1">
-                    <Calendar className="w-3 h-3" aria-hidden="true" /> Formation
-                  </dt>
-                  <dd className="text-white text-xs">ESP Dakar Â· DIC1</dd>
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-teal-500/10">
-                  <dt className="text-gray-500 text-xs tracking-wider uppercase flex items-center gap-1">
-                    <Terminal className="w-3 h-3" aria-hidden="true" /> Engagement
-                  </dt>
-                  <dd className="text-xs font-bold text-orange-400">PrÃ©sident Adjoint IT (CEE)</dd>
-                </div>
-
-                <div className="flex justify-between items-center py-2">
-                  <dt className="text-gray-500 text-xs tracking-wider uppercase">Statut</dt>
-                  <dd>
-                    <span className="bg-teal-500/10 text-teal-400 px-3 py-0.5 rounded text-xs border border-teal-500/30 font-bold tracking-wider">
-                      DISPONIBLE Â· 2026
-                    </span>
-                  </dd>
-                </div>
-              </dl>
-
-              {/* Scanline animation â€” decorative */}
-              <div
-                className="absolute top-0 left-0 w-full h-0.5 bg-teal-400/20 animate-scanline pointer-events-none blur-sm"
-                aria-hidden="true"
-              />
-            </div>
-
-            {/* Download CV button */}
+          {/* -- Left — Profile Card -- */}
+          <div className="flex flex-col gap-5">
+            <ProfileCard />
             <a
               href="/cv-ousmane-faye.pdf"
               download="CV-Ousmane-Faye-2026.pdf"
-              aria-label="TÃ©lÃ©charger le CV d'Ousmane Faye au format PDF"
-              className="mt-4 w-full flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-teal-500/30 bg-teal-500/5 hover:bg-teal-500/15 hover:border-teal-400/60 text-teal-400 font-mono text-sm font-bold transition-all duration-300 group"
+              aria-label="Télécharger le CV d'Ousmane Faye au format PDF"
+              className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-teal-500/30 bg-teal-500/5 hover:bg-teal-500/15 hover:border-teal-400/60 text-teal-400 font-mono text-sm font-bold transition-all duration-300 group"
             >
-              <Download
-                className="w-4 h-4 group-hover:translate-y-0.5 transition-transform"
-                aria-hidden="true"
-              />
-              TÃ©lÃ©charger le CV (PDF)
+              <Download className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" aria-hidden="true" />
+              Télécharger le CV (PDF)
             </a>
           </div>
 
-          {/* â”€â”€ Right â€” About text + Stats â”€â”€ */}
+          {/* -- Right — Terminal + Stats -- */}
           <div className="space-y-6">
-
-            {/* Terminal log */}
             <div className="terminal-card overflow-hidden backdrop-blur-xl bg-[#0a0a0a]/60 border-teal-500/10 hover:border-teal-500/30 transition-colors duration-500">
-              <div
-                className="px-4 py-2.5 border-b border-teal-500/10 bg-[#111] flex items-center gap-2"
-                aria-hidden="true"
-              >
+              <div className="px-4 py-2.5 border-b border-teal-500/10 bg-[#111] flex items-center gap-2" aria-hidden="true">
                 <Terminal className="w-3.5 h-3.5 text-teal-500" />
                 <span className="text-teal-500/70 text-xs font-mono">user_profile.log</span>
               </div>
               <div className="p-5 font-mono text-sm text-gray-300 leading-relaxed space-y-4">
                 <p>
-                  <span className="text-teal-400" aria-hidden="true">âžœ</span>{' '}
+                  <span className="text-teal-400" aria-hidden="true">?</span>{" "}
                   <span className="text-yellow-400">whoami</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  Ã‰lÃ¨ve-IngÃ©nieur en GÃ©nie Logiciel Ã  l'{' '}
-                  <strong className="text-white">Ã‰cole SupÃ©rieure Polytechnique de Dakar</strong> et PrÃ©sident Adjoint de la Commission IT du <strong className="text-orange-400">CEE</strong>.
-                  Je conjugue une rigueur acadÃ©mique dans les paradigmes de la programmation et l'architecture logicielle avec une
-                  fascination inextinguible pour la modÃ©lisation de systÃ¨mes complexes et l'avant-garde technologique.
+                  Élève-Ingénieur en Génie Logiciel à l&apos;{" "}
+                  <strong className="text-white">École Supérieure Polytechnique de Dakar</strong> et Président Adjoint de la Commission IT du{" "}
+                  <strong className="text-orange-400">CEE</strong>. Je conjugue une rigueur académique dans les paradigmes de la programmation et
+                  l&apos;architecture logicielle avec une fascination inextinguible pour la modélisation de systèmes complexes.
                 </p>
                 <p>
-                  <span className="text-teal-400" aria-hidden="true">âžœ</span>{' '}
-                  <span className="text-yellow-400">cat</span>{' '}
+                  <span className="text-teal-400" aria-hidden="true">?</span>{" "}
+                  <span className="text-yellow-400">cat</span>{" "}
                   <span className="text-white">mission.txt</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  MÃ» par une quÃªte d'impact pragmatique et une profonde rÃ©silience intellectuelle, je conÃ§ois et orchestre des solutions logicielles scalables pour pallier les dÃ©fis de l'ingÃ©nierie moderne.
-                  Mon spectre de compÃ©tences s'articule autour de l'Ã©cosystÃ¨me{' '}
-                  <strong className="text-teal-300">Full Stack (React / Spring Boot)</strong>, du design d'{' '}
-                  <strong className="text-teal-300">Architectures API RESTful</strong>, et de l'automatisation via{' '}
-                  <strong className="text-yellow-400">CI/CD & Docker</strong>. Je demeure rÃ©ceptif aux opportunitÃ©s
-                  de stage et aux synergies Ã  l'Ã©chelle internationale.
+                  Mû par une quête d&apos;impact pragmatique, je conçois des solutions logicielles scalables. Mon spectre s&apos;articule autour de{" "}
+                  <strong className="text-teal-300">Full Stack (React / Spring Boot)</strong>, d&apos;
+                  <strong className="text-teal-300">API RESTful</strong>, et de l&apos;automatisation via{" "}
+                  <strong className="text-yellow-400">CI/CD &amp; Docker</strong>. Ouvert aux opportunités de stage internationales.
                 </p>
               </div>
             </div>
@@ -178,47 +251,17 @@ export function About() {
             {/* Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
-                {
-                  icon: Cpu,
-                  label: 'Formation',
-                  value: 'DIC1',
-                  unit: 'ESP',
-                  color: 'text-teal-400',
-                  bg: 'bg-teal-500/5',
-                  border: 'border-teal-500/20',
-                },
-                {
-                  icon: CodeXml,
-                  label: 'Projets',
-                  value: '6+',
-                  unit: 'dÃ©ployÃ©s',
-                  color: 'text-yellow-400',
-                  bg: 'bg-yellow-500/5',
-                  border: 'border-yellow-500/20',
-                },
-                {
-                  icon: Terminal,
-                  label: 'Mention',
-                  value: 'TB',
-                  unit: 'Ã‰quiv.',
-                  color: 'text-teal-300',
-                  bg: 'bg-teal-300/5',
-                  border: 'border-teal-300/20',
-                },
+                { icon: Cpu, label: "Formation", value: "DIC1", unit: "ESP", color: "text-teal-400", bg: "bg-teal-500/5", border: "border-teal-500/20" },
+                { icon: CodeXml, label: "Projets", value: "6+", unit: "déployés", color: "text-yellow-400", bg: "bg-yellow-500/5", border: "border-yellow-500/20" },
+                { icon: Terminal, label: "Mention", value: "TB", unit: "Équiv.", color: "text-teal-300", bg: "bg-teal-300/5", border: "border-teal-300/20" },
               ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className={`terminal-card p-4 card-hover backdrop-blur-xl ${stat.bg} ${stat.border}`}
-                >
+                <div key={stat.label} className={`terminal-card p-4 card-hover backdrop-blur-xl ${stat.bg} ${stat.border}`}>
                   <div className="flex items-center gap-2 mb-2">
                     <stat.icon className={`w-3.5 h-3.5 ${stat.color}`} aria-hidden="true" />
-                    <span className="text-[9px] text-gray-500 font-mono tracking-widest uppercase">
-                      {stat.label}
-                    </span>
+                    <span className="text-[9px] text-gray-500 font-mono tracking-widest uppercase">{stat.label}</span>
                   </div>
                   <div className="font-mono font-bold text-xl text-white">
-                    {stat.value}{' '}
-                    <span className="text-xs text-gray-600 font-normal">{stat.unit}</span>
+                    {stat.value} <span className="text-xs text-gray-600 font-normal">{stat.unit}</span>
                   </div>
                 </div>
               ))}

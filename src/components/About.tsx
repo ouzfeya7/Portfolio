@@ -239,17 +239,29 @@ export function About() {
             {/* Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               {[
-                { icon: Cpu, label: "Formation", value: "DIC Info", unit: "ESP", color: "text-teal-400", bg: "bg-teal-500/5", border: "border-teal-500/20", glow: "hover:shadow-[0_0_15px_rgba(0,240,255,0.15)]" },
-                { icon: CodeXml, label: "Projets", value: "6+", unit: "déployés", color: "text-yellow-400", bg: "bg-yellow-500/5", border: "border-yellow-500/20", glow: "hover:shadow-[0_0_15px_rgba(250,204,21,0.15)]" },
-                { icon: Terminal, label: "Engagement", value: "Prés. Adj.", unit: "IT CEE", color: "text-orange-400", bg: "bg-orange-500/5", border: "border-orange-500/20", glow: "hover:shadow-[0_0_15px_rgba(249,115,22,0.15)]" },
+                { icon: Cpu, label: "Formation", value: "DIC Info", unit: "ESP Dakar", color: "text-teal-400" },
+                { icon: CodeXml, label: "Projets", value: "6+", unit: "Applications", color: "text-yellow-400" },
+                { icon: Terminal, label: "Engagement", value: "Prés. Adj.", unit: "Commission IT CEE", color: "text-orange-400" },
               ].map((stat) => (
-                <div key={stat.label} className={`group terminal-card p-4 card-hover backdrop-blur-xl ${stat.bg} ${stat.border} ${stat.glow} hover:-translate-y-1 transition-all duration-300 cursor-default`}>
-                  <div className="flex items-center gap-2 mb-2">
+                <div 
+                  key={stat.label} 
+                  className="relative group rounded-xl p-4 transition-all duration-300 hover:-translate-y-1"
+                  style={{
+                    background: "rgba(10, 10, 10, 0.6)",
+                    backdropFilter: "blur(12px)",
+                    border: "1px solid rgba(255, 255, 255, 0.08)",
+                  }}
+                >
+                  {/* Subtle top border highlight on hover */}
+                  <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  
+                  <div className="flex items-center gap-2 mb-3">
                     <stat.icon className={`w-3.5 h-3.5 ${stat.color} group-hover:scale-110 transition-transform duration-300`} aria-hidden="true" />
-                    <span className="text-[9px] text-gray-500 font-mono tracking-widest uppercase group-hover:text-gray-300 transition-colors duration-300">{stat.label}</span>
+                    <span className="text-[9px] text-gray-400 font-mono tracking-[0.15em] uppercase">{stat.label}</span>
                   </div>
-                  <div className="font-mono font-bold text-xl text-white">
-                    {stat.value} <span className="text-xs text-gray-600 font-normal group-hover:text-gray-400 transition-colors duration-300">{stat.unit}</span>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-lg text-white leading-tight truncate">{stat.value}</span>
+                    <span className="text-[10px] text-gray-500 font-mono mt-1 truncate">{stat.unit}</span>
                   </div>
                 </div>
               ))}

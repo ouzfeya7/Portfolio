@@ -1,4 +1,4 @@
-import { Terminal, Cpu, CodeXml, Download, MapPin, Calendar, Sparkles } from "lucide-react";
+import { Terminal, Cpu, CodeXml, Download } from "lucide-react";
 import profileImg from "../assets/lafayette.jpg";
 import { useRef, useState, useCallback } from "react";
 

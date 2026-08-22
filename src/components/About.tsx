@@ -2,7 +2,7 @@ import { Terminal, Cpu, CodeXml, Download, MapPin, Calendar, Sparkles } from "lu
 import profileImg from "../assets/lafayette.jpg";
 import { useRef, useState, useCallback } from "react";
 
-// -- Premium Profile Card --------------------------------------------------
+// ── Premium Profile Card ──────────────────────────────────────────────────
 function ProfileCard() {
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -53,13 +53,13 @@ function ProfileCard() {
           transformStyle: "preserve-3d",
           boxShadow: hovered ? "0 40px 80px rgba(0,0,0,0.7), 0 0 50px rgba(0,240,255,0.12)" : "0 24px 60px rgba(0,0,0,0.5)",
         }}
-        className="relative rounded-2xl overflow-hidden"
+        className="relative rounded-2xl overflow-hidden bg-[#050505]"
       >
-        {/* Full photo � natural aspect ratio */}
+        {/* Full photo — natural aspect ratio */}
         <div className="relative w-full" style={{ aspectRatio: "3/4" }}>
           <img
             src={profileImg}
-            alt="Ousmane Faye � Ing�nieur Full Stack, ESP Dakar"
+            alt="Ousmane Faye — Ingénieur Full Stack, ESP Dakar"
             className="w-full h-full object-cover"
             style={{
               objectPosition: "center 10%",
@@ -103,7 +103,7 @@ function ProfileCard() {
             aria-hidden="true"
           />
 
-          {/* -- Identity panel � always visible -- */}
+          {/* ── Identity panel — always visible ── */}
           <div className="absolute inset-x-0 bottom-0 p-5 z-10">
             {/* Status row */}
             <div className="flex items-center justify-between mb-3">
@@ -113,7 +113,7 @@ function ProfileCard() {
                   style={{ boxShadow: "0 0 8px rgba(0,240,255,0.9)" }}
                 />
                 <span className="text-[9px] font-mono text-teal-400 tracking-[0.2em] uppercase">
-                  En ligne � Disponible
+                  En ligne · Disponible
                 </span>
               </div>
               <Sparkles className="w-3.5 h-3.5 text-yellow-400/70" />
@@ -124,16 +124,16 @@ function ProfileCard() {
               Ousmane Faye
             </h3>
             <p className="text-teal-400 font-mono text-xs tracking-widest mt-1 mb-4">
-              �l�ve Ing�nieur � Full Stack � ESP Dakar
+              Élève Ingénieur · Full Stack · ESP Dakar
             </p>
 
-            {/* Info chips 2�2 � always visible */}
+            {/* Info chips 2×2 — always visible */}
             <div className="grid grid-cols-2 gap-1.5">
               {[
-                { Icon: MapPin, label: "Dakar, S�n�gal" },
-                { Icon: Calendar, label: "DIC1 � 2025�2028" },
-                { Icon: Terminal, label: "Pr�s. Adj. IT CEE" },
-                { Icon: Cpu, label: "React � Spring Boot" },
+                { Icon: MapPin, label: "Dakar, Sénégal" },
+                { Icon: Calendar, label: "DIC1 · 2025–2028" },
+                { Icon: Terminal, label: "Prés. Adj. IT CEE" },
+                { Icon: Cpu, label: "React · Spring Boot" },
               ].map(({ Icon, label }) => (
                 <div
                   key={label}
@@ -163,27 +163,11 @@ function ProfileCard() {
           />
         ))}
       </div>
-
-      {/* Status pill */}
-      <div className="mt-3 flex justify-center">
-        <span
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-mono tracking-widest font-bold transition-all duration-400"
-          style={{
-            background: hovered ? "rgba(0,240,255,0.12)" : "rgba(0,240,255,0.06)",
-            border: `1px solid ${hovered ? "rgba(0,240,255,0.55)" : "rgba(0,240,255,0.2)"}`,
-            color: "#00f0ff",
-            boxShadow: hovered ? "0 0 24px rgba(0,240,255,0.18)" : "none",
-          }}
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
-          DISPONIBLE � STAGE 2026
-        </span>
-      </div>
     </div>
   );
 }
 
-// -- Main export -----------------------------------------------------------
+// ── Main export ───────────────────────────────────────────────────────────
 export function About() {
   return (
     <section
@@ -196,28 +180,21 @@ export function About() {
         <div className="flex items-center gap-4 mb-12">
           <span className="text-teal-400 font-mono font-bold text-xl" aria-hidden="true">&gt;_</span>
           <h2 id="about-heading" className="font-mono text-2xl lg:text-3xl font-bold">
-            # � propos
+            # À propos
           </h2>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 items-start">
 
-          {/* -- Left � Profile Card -- */}
+          {/* ── Left — Profile Card ── */}
           <div className="flex flex-col gap-5">
             <ProfileCard />
-            <a
-              href="/cv-ousmane-faye.pdf"
-              download="CV-Ousmane-Faye-2026.pdf"
-              aria-label="T�l�charger le CV d'Ousmane Faye au format PDF"
-              className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-teal-500/30 bg-teal-500/5 hover:bg-teal-500/15 hover:border-teal-400/60 text-teal-400 font-mono text-sm font-bold transition-all duration-300 group"
-            >
-              <Download className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" aria-hidden="true" />
-              T�l�charger le CV (PDF)
-            </a>
           </div>
 
-          {/* -- Right � Terminal + Stats -- */}
+          {/* ── Right — Terminal + Actions + Stats ── */}
           <div className="space-y-6">
+            
+            {/* Terminal Card */}
             <div className="terminal-card overflow-hidden backdrop-blur-xl bg-[#0a0a0a]/60 border-teal-500/10 hover:border-teal-500/30 transition-colors duration-500">
               <div className="px-4 py-2.5 border-b border-teal-500/10 bg-[#111] flex items-center gap-2" aria-hidden="true">
                 <Terminal className="w-3.5 h-3.5 text-teal-500" />
@@ -225,35 +202,64 @@ export function About() {
               </div>
               <div className="p-5 font-mono text-sm text-gray-300 leading-relaxed space-y-4">
                 <p>
-                  <span className="text-teal-400" aria-hidden="true">?</span>{" "}
+                  <span className="text-teal-400" aria-hidden="true">➜</span>{" "}
                   <span className="text-yellow-400">whoami</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  �l�ve-Ing�nieur en G�nie Logiciel � l&apos;{" "}
-                  <strong className="text-white">�cole Sup�rieure Polytechnique de Dakar</strong> et Pr�sident Adjoint de la Commission IT du{" "}
-                  <strong className="text-orange-400">CEE</strong>. Je conjugue une rigueur acad�mique dans les paradigmes de la programmation et
-                  l&apos;architecture logicielle avec une fascination inextinguible pour la mod�lisation de syst�mes complexes.
+                  Élève-Ingénieur en Génie Logiciel à l&apos;{" "}
+                  <strong className="text-white">École Supérieure Polytechnique de Dakar</strong> et Président Adjoint de la Commission IT du{" "}
+                  <strong className="text-orange-400">CEE</strong>. Je conjugue une rigueur académique dans les paradigmes de la programmation et
+                  l&apos;architecture logicielle avec une fascination inextinguible pour la modélisation de systèmes complexes.
                 </p>
                 <p>
-                  <span className="text-teal-400" aria-hidden="true">?</span>{" "}
+                  <span className="text-teal-400" aria-hidden="true">➜</span>{" "}
                   <span className="text-yellow-400">cat</span>{" "}
                   <span className="text-white">mission.txt</span>
                 </p>
                 <p className="pl-4 border-l-2 border-teal-500/20 text-gray-400 leading-loose">
-                  M� par une qu�te d&apos;impact pragmatique, je con�ois des solutions logicielles scalables. Mon spectre s&apos;articule autour de{" "}
+                  Mû par une quête d&apos;impact pragmatique, je conçois des solutions logicielles scalables. Mon spectre s&apos;articule autour de{" "}
                   <strong className="text-teal-300">Full Stack (React / Spring Boot)</strong>, d&apos;
                   <strong className="text-teal-300">API RESTful</strong>, et de l&apos;automatisation via{" "}
-                  <strong className="text-yellow-400">CI/CD &amp; Docker</strong>. Ouvert aux opportunit�s de stage internationales.
+                  <strong className="text-yellow-400">CI/CD &amp; Docker</strong>. Ouvert aux opportunités de stage internationales.
                 </p>
               </div>
             </div>
 
+            {/* Actions: Status + Download CV */}
+            <div className="flex flex-col sm:flex-row gap-4 items-center pt-2">
+              {/* Status pill */}
+              <div className="w-full sm:w-auto">
+                <div
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-lg text-[11px] font-mono tracking-[0.2em] font-bold"
+                  style={{
+                    background: "rgba(0,240,255,0.06)",
+                    border: "1px solid rgba(0,240,255,0.2)",
+                    color: "#00f0ff",
+                  }}
+                >
+                  <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" style={{ boxShadow: "0 0 10px rgba(0,240,255,0.8)" }} />
+                  DISPONIBLE · STAGE 2026
+                </div>
+              </div>
+              
+              {/* Download CV button */}
+              <a
+                href="/cv-ousmane-faye.pdf"
+                download="CV-Ousmane-Faye-2026.pdf"
+                aria-label="Télécharger le CV d'Ousmane Faye au format PDF"
+                className="w-full sm:flex-1 flex items-center justify-center gap-3 px-5 py-3 rounded-lg border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 hover:border-teal-400/60 text-teal-300 hover:text-white font-mono text-sm font-bold transition-all duration-300 group hover:shadow-[0_0_20px_rgba(0,240,255,0.15)]"
+              >
+                <Download className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" aria-hidden="true" />
+                Télécharger le CV (PDF)
+              </a>
+            </div>
+
             {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               {[
                 { icon: Cpu, label: "Formation", value: "DIC1", unit: "ESP", color: "text-teal-400", bg: "bg-teal-500/5", border: "border-teal-500/20" },
-                { icon: CodeXml, label: "Projets", value: "6+", unit: "d�ploy�s", color: "text-yellow-400", bg: "bg-yellow-500/5", border: "border-yellow-500/20" },
-                { icon: Terminal, label: "Mention", value: "TB", unit: "�quiv.", color: "text-teal-300", bg: "bg-teal-300/5", border: "border-teal-300/20" },
+                { icon: CodeXml, label: "Projets", value: "6+", unit: "déployés", color: "text-yellow-400", bg: "bg-yellow-500/5", border: "border-yellow-500/20" },
+                { icon: Terminal, label: "Mention", value: "TB", unit: "Équiv.", color: "text-teal-300", bg: "bg-teal-300/5", border: "border-teal-300/20" },
               ].map((stat) => (
                 <div key={stat.label} className={`terminal-card p-4 card-hover backdrop-blur-xl ${stat.bg} ${stat.border}`}>
                   <div className="flex items-center gap-2 mb-2">
@@ -266,6 +272,7 @@ export function About() {
                 </div>
               ))}
             </div>
+
           </div>
         </div>
       </div>

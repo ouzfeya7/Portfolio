@@ -104,31 +104,33 @@ function ProfileCard() {
           />
 
           {/* ── Identity panel — always visible ── */}
-          <div className="absolute inset-x-0 bottom-0 p-5 z-10">
+          <div className="absolute inset-x-0 bottom-0 p-6 z-10 flex flex-col justify-end">
             {/* Status row */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 backdrop-blur-md">
                 <span
-                  className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"
-                  style={{ boxShadow: "0 0 8px rgba(0,240,255,0.9)" }}
+                  className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"
+                  style={{ boxShadow: "0 0 10px rgba(0,240,255,0.9)" }}
                 />
-                <span className="text-[9px] font-mono text-teal-400 tracking-[0.2em] uppercase">
+                <span className="text-[9px] font-mono text-teal-300 tracking-[0.2em] uppercase font-bold">
                   En ligne · Disponible
                 </span>
               </div>
-              <Sparkles className="w-3.5 h-3.5 text-yellow-400/70" />
+              <Sparkles className="w-4 h-4 text-yellow-400/80 animate-pulse" />
             </div>
 
             {/* Name */}
-            <h3 className="text-white font-bold text-2xl leading-tight" style={{ textShadow: "0 2px 16px rgba(0,0,0,0.9)" }}>
+            <h3 className="text-white font-extrabold text-3xl leading-tight tracking-tight mb-1 mt-2" style={{ textShadow: "0 4px 24px rgba(0,0,0,0.9)" }}>
               Ousmane Faye
             </h3>
-            <p className="text-teal-400 font-mono text-xs tracking-widest mt-1 mb-4">
-              Élève Ingénieur · Full Stack · ESP Dakar
+            <p className="flex items-center gap-2 text-teal-300 font-mono text-[11px] tracking-widest mb-5 opacity-90">
+              <span className="text-teal-400/40">&lt;</span>
+              Full Stack · ESP Dakar
+              <span className="text-teal-400/40">/&gt;</span>
             </p>
 
             {/* Info chips 2×2 — always visible */}
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
               {[
                 { Icon: MapPin, label: "Dakar, Sénégal" },
                 { Icon: Calendar, label: "DIC1 · 2025–2028" },
@@ -137,11 +139,16 @@ function ProfileCard() {
               ].map(({ Icon, label }) => (
                 <div
                   key={label}
-                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"
-                  style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(10px)", border: "1px solid rgba(0,240,255,0.18)" }}
+                  className="group flex items-center gap-2 rounded-xl px-3 py-2.5 transition-all duration-300 hover:bg-teal-500/15 hover:border-teal-400/40 cursor-default"
+                  style={{
+                    background: "rgba(5, 5, 5, 0.4)",
+                    backdropFilter: "blur(12px)",
+                    border: "1px solid rgba(0,240,255,0.12)",
+                    boxShadow: "inset 0 0 20px rgba(0,240,255,0.02)"
+                  }}
                 >
-                  <Icon className="w-2.5 h-2.5 text-teal-400 shrink-0" />
-                  <span className="text-[9px] font-mono text-gray-200 truncate">{label}</span>
+                  <Icon className="w-3.5 h-3.5 text-teal-400 shrink-0 group-hover:scale-110 transition-transform duration-300" />
+                  <span className="text-[10px] font-mono text-gray-100 truncate group-hover:text-white transition-colors duration-300">{label}</span>
                 </div>
               ))}
             </div>

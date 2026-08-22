@@ -122,35 +122,11 @@ function ProfileCard() {
             <h3 className="text-white font-extrabold text-3xl leading-tight tracking-tight mb-1 mt-2" style={{ textShadow: "0 4px 24px rgba(0,0,0,0.9)" }}>
               Ousmane Faye
             </h3>
-            <p className="flex items-center gap-2 text-teal-300 font-mono text-[11px] tracking-widest mb-5 opacity-90">
+            <p className="flex items-center gap-2 text-teal-300 font-mono text-[11px] tracking-widest mb-1 opacity-90">
               <span className="text-teal-400/40">&lt;</span>
               Full Stack · ESP Dakar
               <span className="text-teal-400/40">/&gt;</span>
             </p>
-
-            {/* Info chips 2×2 — always visible */}
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { Icon: MapPin, label: "Dakar, Sénégal" },
-                { Icon: Calendar, label: "DIC1 · 2025–2028" },
-                { Icon: Terminal, label: "Prés. Adj. IT CEE" },
-                { Icon: Cpu, label: "React · Spring Boot" },
-              ].map(({ Icon, label }) => (
-                <div
-                  key={label}
-                  className="group flex items-center gap-2 rounded-xl px-3 py-2.5 transition-all duration-300 hover:bg-teal-500/15 hover:border-teal-400/40 cursor-default"
-                  style={{
-                    background: "rgba(5, 5, 5, 0.4)",
-                    backdropFilter: "blur(12px)",
-                    border: "1px solid rgba(0,240,255,0.12)",
-                    boxShadow: "inset 0 0 20px rgba(0,240,255,0.02)"
-                  }}
-                >
-                  <Icon className="w-3.5 h-3.5 text-teal-400 shrink-0 group-hover:scale-110 transition-transform duration-300" />
-                  <span className="text-[10px] font-mono text-gray-100 truncate group-hover:text-white transition-colors duration-300">{label}</span>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
 

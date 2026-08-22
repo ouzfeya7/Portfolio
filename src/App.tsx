@@ -39,15 +39,24 @@ function App() {
     if (isTouchDevice) return;
 
     const lenis = new Lenis({
-      duration: 1.2,
-      // Exponential easing: feels natural, decelerates at the end
+      duration: 1.5, // slightly longer for a smoother, premium feel
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 1,
+      wheelMultiplier: 1.1,
       touchMultiplier: 2,
     });
+
+    // ── Intercept anchor clicks for smooth scrolling ──────────────────
+    const handleAnchorClick = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement).closest('a');
+      if (target && target.hash && target.hash.startsWith('#')) {
+        e.preventDefault();
+        lenis.scrollTo(target.hash, { offset: 0, duration: 1.5 });
+      }
+    };
+    document.addEventListener('click', handleAnchorClick);
 
     // ── Sync Lenis with GSAP ScrollTrigger ────────────────────────────
     // This is the correct integration — prevents the double-scroll conflict
@@ -58,6 +67,7 @@ function App() {
     gsap.ticker.lagSmoothing(0);
 
     return () => {
+      document.removeEventListener('click', handleAnchorClick);
       lenis.destroy();
       gsap.ticker.remove((time) => lenis.raf(time * 1000));
       ScrollTrigger.getAll().forEach((t) => t.kill());

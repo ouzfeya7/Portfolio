@@ -184,18 +184,18 @@ export function About() {
           </h2>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-12 items-start">
+        <div className="grid lg:grid-cols-2 gap-12 items-stretch">
 
           {/* ── Left — Profile Card ── */}
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col h-full">
             <ProfileCard />
           </div>
 
           {/* ── Right — Terminal + Actions + Stats ── */}
-          <div className="space-y-6">
+          <div className="flex flex-col h-full gap-6">
             
             {/* Terminal Card */}
-            <div className="terminal-card overflow-hidden backdrop-blur-xl bg-[#0a0a0a]/60 border-teal-500/10 hover:border-teal-500/30 transition-colors duration-500">
+            <div className="terminal-card overflow-hidden backdrop-blur-xl bg-[#0a0a0a]/60 border-teal-500/10 hover:border-teal-500/30 transition-colors duration-500 flex-1">
               <div className="px-4 py-2.5 border-b border-teal-500/10 bg-[#111] flex items-center gap-2" aria-hidden="true">
                 <Terminal className="w-3.5 h-3.5 text-teal-500" />
                 <span className="text-teal-500/70 text-xs font-mono">user_profile.log</span>

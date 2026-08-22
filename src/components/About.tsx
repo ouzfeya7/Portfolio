@@ -116,7 +116,6 @@ function ProfileCard() {
                   En ligne · Disponible
                 </span>
               </div>
-              <Sparkles className="w-4 h-4 text-yellow-400/80 animate-pulse" />
             </div>
 
             {/* Name */}

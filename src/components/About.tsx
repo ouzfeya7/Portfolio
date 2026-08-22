@@ -239,17 +239,17 @@ export function About() {
             {/* Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               {[
-                { icon: Cpu, label: "Formation", value: "DIC1", unit: "ESP", color: "text-teal-400", bg: "bg-teal-500/5", border: "border-teal-500/20" },
-                { icon: CodeXml, label: "Projets", value: "6+", unit: "déployés", color: "text-yellow-400", bg: "bg-yellow-500/5", border: "border-yellow-500/20" },
-                { icon: Terminal, label: "Mention", value: "TB", unit: "Équiv.", color: "text-teal-300", bg: "bg-teal-300/5", border: "border-teal-300/20" },
+                { icon: Cpu, label: "Formation", value: "DIC Info", unit: "ESP", color: "text-teal-400", bg: "bg-teal-500/5", border: "border-teal-500/20", glow: "hover:shadow-[0_0_15px_rgba(0,240,255,0.15)]" },
+                { icon: CodeXml, label: "Projets", value: "6+", unit: "déployés", color: "text-yellow-400", bg: "bg-yellow-500/5", border: "border-yellow-500/20", glow: "hover:shadow-[0_0_15px_rgba(250,204,21,0.15)]" },
+                { icon: Terminal, label: "Engagement", value: "Prés. Adj.", unit: "IT CEE", color: "text-orange-400", bg: "bg-orange-500/5", border: "border-orange-500/20", glow: "hover:shadow-[0_0_15px_rgba(249,115,22,0.15)]" },
               ].map((stat) => (
-                <div key={stat.label} className={`terminal-card p-4 card-hover backdrop-blur-xl ${stat.bg} ${stat.border}`}>
+                <div key={stat.label} className={`group terminal-card p-4 card-hover backdrop-blur-xl ${stat.bg} ${stat.border} ${stat.glow} hover:-translate-y-1 transition-all duration-300 cursor-default`}>
                   <div className="flex items-center gap-2 mb-2">
-                    <stat.icon className={`w-3.5 h-3.5 ${stat.color}`} aria-hidden="true" />
-                    <span className="text-[9px] text-gray-500 font-mono tracking-widest uppercase">{stat.label}</span>
+                    <stat.icon className={`w-3.5 h-3.5 ${stat.color} group-hover:scale-110 transition-transform duration-300`} aria-hidden="true" />
+                    <span className="text-[9px] text-gray-500 font-mono tracking-widest uppercase group-hover:text-gray-300 transition-colors duration-300">{stat.label}</span>
                   </div>
                   <div className="font-mono font-bold text-xl text-white">
-                    {stat.value} <span className="text-xs text-gray-600 font-normal">{stat.unit}</span>
+                    {stat.value} <span className="text-xs text-gray-600 font-normal group-hover:text-gray-400 transition-colors duration-300">{stat.unit}</span>
                   </div>
                 </div>
               ))}

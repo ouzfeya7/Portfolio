@@ -265,14 +265,19 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
       if (!res.ok || data.error) {
         const errorMsg = (data.error || '').toLowerCase();
         
-        if (res.status === 429 || errorMsg.includes('quota') || errorMsg.includes('rate limit')) {
-          setError("Ousmane est actuellement très sollicité ! Le nombre maximum de messages a été atteint. Merci de patienter un instant.");
-        } else if (res.status === 503 || errorMsg.includes('high demand') || errorMsg.includes('overloaded')) {
-          setError("Désolé, mon cerveau numérique est en surchauffe face à tant de succès ! 😅 Veuillez réessayer dans quelques instants.");
+        if (res.status === 429 || errorMsg.includes('quota') || errorMsg.includes('rate limit') || errorMsg.includes('quota')) {
+          setError("Ousmane est actuellement très sollicité ! Le quota de messages a été atteint. Merci de patienter un instant. ⏳");
+        } else if (res.status === 503 || errorMsg.includes('high demand') || errorMsg.includes('overloaded') || errorMsg.includes('surcharg')) {
+          setError("Mon cerveau numérique est en pleine réflexion... mais il est un peu débordé ! 😅 Veuillez réessayer dans quelques instants.");
+        } else if (res.status === 401) {
+          setError("Problème de configuration technique. Veuillez contacter Ousmane directement via fayette0103@gmail.com");
         } else {
-          // Si l'erreur est déjà en français (venant de notre API backend) on l'affiche, sinon message générique
-          const isEnglishError = errorMsg.includes('error') || errorMsg.includes('failed') || errorMsg.includes('bad request');
-          setError(isEnglishError ? 'Une petite erreur technique est survenue. Veuillez réessayer.' : (data.error ?? 'Erreur de connexion. Réessayez.'));
+          // Catch any remaining English errors and replace with generic French
+          const isEnglishRaw = /\b(error|failed|bad request|not found|model|does not exist|access)\b/i.test(data.error ?? '');
+          setError(isEnglishRaw
+            ? 'Une erreur technique est survenue. Veuillez réessayer dans quelques instants.'
+            : (data.error ?? 'Erreur de connexion. Veuillez réessayer.')
+          );
         }
       } else {
         const aiMsg: Message = {
@@ -322,13 +327,17 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
   // Height of inner panel
   const modalHeight = vpRect
     ? `min(680px, ${vpRect.height}px)`
-    : 'min(680px, 95dvh)';
+    : 'min(700px, 92dvh)';
+
+  // Border radius: fully rounded on desktop, flat bottom on mobile
+  const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
+  const panelRadius = (vpRect && !isDesktop) ? '14px 14px 0 0' : '16px';
 
   const modalContent = (
     <AnimatePresence>
       <motion.div
         key="terminal-overlay"
-        className={vpRect ? '' : 'fixed inset-0 z-[200] flex items-end sm:items-center justify-center'}
+        className={vpRect ? '' : 'fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6'}
         style={{
           ...modalStyle,
           background: 'rgba(0,0,0,0.75)',
@@ -340,12 +349,12 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <motion.div
-          className="w-full sm:max-w-4xl sm:mx-4 flex flex-row relative overflow-hidden"
+          className="w-full sm:max-w-4xl flex flex-row relative overflow-hidden"
           style={{
             height: modalHeight,
             background: 'rgba(8, 8, 12, 0.97)',
             border: '1px solid rgba(0,240,255,0.2)',
-            borderRadius: '14px 14px 0 0',
+            borderRadius: panelRadius,
             boxShadow: '0 0 80px rgba(0,240,255,0.08), 0 -4px 30px rgba(0,0,0,0.4)',
           }}
           initial={{ opacity: 0, y: 40, scale: 0.96 }}
@@ -453,7 +462,7 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
               ref={scrollRef}
               data-lenis-prevent="true"
               className="flex-1 overflow-y-auto px-4 py-4 space-y-4 overscroll-contain touch-pan-y relative"
-              style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(0,240,255,0.2) transparent' }}
+              style={{ position: 'relative', scrollbarWidth: 'thin', scrollbarColor: 'rgba(0,240,255,0.2) transparent' }}
             >
               <AnimatePresence initial={false}>
                 {messages.map((msg) => (

@@ -135,10 +135,10 @@ export default defineConfig(({ mode }) => {
             }
 
             // Re-read the env at request time so hot-reload works
-            const apiKey = loadEnv('development', process.cwd(), '').GEMINI_API_KEY;
-            if (!apiKey) {
+            const groqKey = loadEnv('development', process.cwd(), '').GROQ_API_KEY;
+            if (!groqKey) {
               res.statusCode = 401;
-              res.end(JSON.stringify({ error: 'GEMINI_API_KEY manquante dans .env — redémarrez le serveur après avoir ajouté la clé.' }));
+              res.end(JSON.stringify({ error: 'Clé API manquante dans .env — redémarrez le serveur après avoir ajouté la clé.' }));
               return;
             }
 
@@ -1275,10 +1275,10 @@ STYLE
                   history: { role: string; parts: string }[];
                 };
 
-                const groqApiKey = env.GROQ_API_KEY;
+                const groqApiKey = groqKey;
                 if (!groqApiKey) {
                   res.statusCode = 500;
-                  res.end(JSON.stringify({ error: 'Clé API Groq manquante dans le fichier .env' }));
+                  res.end(JSON.stringify({ error: 'Clé API manquante — vérifiez votre fichier .env' }));
                   return;
                 }
 
@@ -1298,7 +1298,7 @@ STYLE
                     'Authorization': `Bearer ${groqApiKey}`,
                   },
                   body: JSON.stringify({
-                    model: 'llama-3.3-70b-versatile',
+                    model: 'llama3-8b-8192',
                     messages: groqMessages,
                     temperature: 0.85,
                     max_tokens: 2048,
@@ -1311,8 +1311,18 @@ STYLE
                 };
 
                 if (!groqRes.ok) {
+                  const errMsg = data?.error?.message ?? '';
+                  // Translate common Groq English errors to French
+                  let friendlyError = 'Une erreur technique est survenue. Veuillez réessayer.';
+                  if (errMsg.toLowerCase().includes('rate limit') || errMsg.toLowerCase().includes('429')) {
+                    friendlyError = "Mon cerveau numérique est un peu surchargé en ce moment ! 😅 Veuillez patienter un instant.";
+                  } else if (errMsg.toLowerCase().includes('model') && errMsg.toLowerCase().includes('exist')) {
+                    friendlyError = "Service temporairement indisponible. Veuillez réessayer dans quelques instants.";
+                  } else if (errMsg.toLowerCase().includes('quota')) {
+                    friendlyError = "Le quota de messages a été atteint pour cette période. Merci de réessayer dans quelques minutes.";
+                  }
                   res.statusCode = groqRes.status;
-                  res.end(JSON.stringify({ error: data?.error?.message ?? 'Erreur API Groq' }));
+                  res.end(JSON.stringify({ error: friendlyError }));
                   return;
                 }
 

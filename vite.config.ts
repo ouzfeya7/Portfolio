@@ -1290,6 +1290,13 @@ STYLE
 
               // Step 3 — Call Groq
               try {
+                const groqApiKey = loadEnv('development', process.cwd(), '').GROQ_API_KEY;
+                if (!groqApiKey) {
+                  res.statusCode = 500;
+                  res.end(JSON.stringify({ error: 'GROQ_API_KEY manquante dans le fichier .env' }));
+                  return;
+                }
+
                 const groqMessages = [
                   { role: 'system', content: SYSTEM_PROMPT },
                   ...history.map((h) => ({
@@ -1303,13 +1310,13 @@ STYLE
                   method: 'POST',
                   headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${groqKey}`,
+                    'Authorization': `Bearer ${groqApiKey}`,
                   },
                   body: JSON.stringify({
-                    model: 'llama-3.1-8b-instant',
+                    model: 'qwen/qwen3.8-27b',
                     messages: groqMessages,
                     temperature: 0.85,
-                    max_tokens: 1024,
+                    max_tokens: 512,
                   }),
                 });
 
@@ -1324,7 +1331,7 @@ STYLE
 
                   let friendlyError = 'Une erreur technique est survenue. Veuillez réessayer.';
                   if (groqRes.status === 401) {
-                    friendlyError = "La clé d'API Groq (GROQ_API_KEY) semble invalide ou expirée. Veuillez vérifier votre fichier .env.";
+                    friendlyError = "La clé d'API Groq (GROQ_API_KEY) semble invalide ou expirée.";
                   } else if (errMsg.includes('rate limit') || groqRes.status === 429) {
                     friendlyError = "Mon cerveau numérique est un peu surchargé ! 😅 Veuillez patienter un instant.";
                   } else if (errMsg.includes('quota')) {

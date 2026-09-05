@@ -139,10 +139,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'qwen/qwen3.8-27b',
+        model: 'openai/gpt-oss-20b',
         messages: groqMessages,
         temperature: 0.85,
-        max_tokens: 512,
+        max_tokens: 1024,
       })
     });
 

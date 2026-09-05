@@ -1313,10 +1313,10 @@ STYLE
                     'Authorization': `Bearer ${groqApiKey}`,
                   },
                   body: JSON.stringify({
-                    model: 'qwen/qwen3.8-27b',
+                    model: 'openai/gpt-oss-20b',
                     messages: groqMessages,
                     temperature: 0.85,
-                    max_tokens: 512,
+                    max_tokens: 1024,
                   }),
                 });
 

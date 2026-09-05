@@ -1306,7 +1306,7 @@ STYLE
                     'Authorization': `Bearer ${groqKey}`,
                   },
                   body: JSON.stringify({
-                    model: 'llama3-8b-8192',
+                    model: 'llama-3.1-8b-instant',
                     messages: groqMessages,
                     temperature: 0.85,
                     max_tokens: 1024,
@@ -1320,8 +1320,12 @@ STYLE
 
                 if (!groqRes.ok) {
                   const errMsg = (data?.error?.message ?? '').toLowerCase();
+                  console.error('[DEV /api/chat] Groq Error:', groqRes.status, errMsg, data);
+
                   let friendlyError = 'Une erreur technique est survenue. Veuillez réessayer.';
-                  if (errMsg.includes('rate limit') || errMsg.includes('429')) {
+                  if (groqRes.status === 401) {
+                    friendlyError = "La clé d'API Groq (GROQ_API_KEY) semble invalide ou expirée. Veuillez vérifier votre fichier .env.";
+                  } else if (errMsg.includes('rate limit') || groqRes.status === 429) {
                     friendlyError = "Mon cerveau numérique est un peu surchargé ! 😅 Veuillez patienter un instant.";
                   } else if (errMsg.includes('quota')) {
                     friendlyError = "Le quota de messages est atteint. Merci de réessayer dans quelques minutes.";

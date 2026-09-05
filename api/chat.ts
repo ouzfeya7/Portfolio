@@ -69,42 +69,95 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       { role: 'user', parts: [{ text: message }] },
     ];
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          system_instruction: {
-            parts: [{ text: SYSTEM_PROMPT }],
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.85,
-            topK: 40,
-            topP: 0.95,
-            maxOutputTokens: 512,
-          },
-        }),
-      }
-    );
+    let geminiSuccess = false;
+    let replyText = "";
 
-    if (!geminiRes.ok) {
-      const errorData = await geminiRes.json() as { error?: { message?: string } };
-      console.error('Gemini API error:', errorData);
-      return res.status(geminiRes.status).json({ 
-        error: errorData?.error?.message || 'Erreur API Gemini' 
+    try {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [{ text: SYSTEM_PROMPT }],
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.85,
+              topK: 40,
+              topP: 0.95,
+              maxOutputTokens: 512,
+            },
+          }),
+        }
+      );
+
+      if (geminiRes.ok) {
+        const data = await geminiRes.json() as {
+          candidates?: { content?: { parts?: { text?: string }[] } }[];
+        };
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) {
+          geminiSuccess = true;
+          replyText = text;
+        }
+      } else {
+        const errorData = await geminiRes.json().catch(() => ({}));
+        console.error('Gemini API error (Fallback to Groq initiated):', errorData);
+      }
+    } catch (e) {
+      console.error('Gemini Fetch exception:', e);
+    }
+
+    if (geminiSuccess) {
+      return res.status(200).json({ reply: replyText });
+    }
+    
+    // --- FALLBACK TO GROQ ---
+    const groqApiKey = process.env.GROQ_API_KEY;
+    if (!groqApiKey) {
+      return res.status(503).json({ 
+        error: "Désolé, mon cerveau numérique (Gemini) est très sollicité en ce moment ! 😅 Veuillez réessayer dans quelques instants." 
       });
     }
 
-    const data = await geminiRes.json() as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-    };
-    
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? 
-      "Désolé, je n'ai pas pu générer une réponse. Réessayez !";
+    console.log('Attempting Groq Fallback...');
+    const groqMessages = [
+      { role: 'system', content: SYSTEM_PROMPT },
+      ...history.map(h => ({
+        role: h.role === 'model' ? 'assistant' : 'user',
+        content: h.parts
+      })),
+      { role: 'user', content: message }
+    ];
 
+    const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${groqApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'llama3-8b-8192',
+        messages: groqMessages,
+        temperature: 0.85,
+        max_tokens: 512,
+      })
+    });
+
+    if (!groqRes.ok) {
+      const groqError = await groqRes.json().catch(() => ({}));
+      console.error('Groq API error:', groqError);
+      return res.status(503).json({ 
+        error: "Désolé, mon cerveau numérique est très sollicité en ce moment ! 😅 Veuillez réessayer dans quelques instants." 
+      });
+    }
+
+    const groqData = await groqRes.json() as any;
+    const text = groqData.choices?.[0]?.message?.content ?? "Désolé, je n'ai pas pu générer une réponse. Réessayez !";
     return res.status(200).json({ reply: text });
+
   } catch (err) {
     console.error('Chat error:', err);
     return res.status(500).json({ error: 'Erreur interne du serveur' });

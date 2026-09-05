@@ -263,10 +263,16 @@ export function InteractiveTerminal({ isOpen, onClose }: InteractiveTerminalProp
       const data = await res.json() as { reply?: string; error?: string };
 
       if (!res.ok || data.error) {
-        if (res.status === 429 || (data.error && data.error.toLowerCase().includes('quota'))) {
-          setError("Ousmane est actuellement très sollicité ! Le nombre maximum de messages a été atteint. Merci de patienter une petite minute avant de renvoyer votre message.");
+        const errorMsg = (data.error || '').toLowerCase();
+        
+        if (res.status === 429 || errorMsg.includes('quota') || errorMsg.includes('rate limit')) {
+          setError("Ousmane est actuellement très sollicité ! Le nombre maximum de messages a été atteint. Merci de patienter un instant.");
+        } else if (res.status === 503 || errorMsg.includes('high demand') || errorMsg.includes('overloaded')) {
+          setError("Désolé, mon cerveau numérique est en surchauffe face à tant de succès ! 😅 Veuillez réessayer dans quelques instants.");
         } else {
-          setError(data.error ?? 'Erreur de connexion. Réessayez.');
+          // Si l'erreur est déjà en français (venant de notre API backend) on l'affiche, sinon message générique
+          const isEnglishError = errorMsg.includes('error') || errorMsg.includes('failed') || errorMsg.includes('bad request');
+          setError(isEnglishError ? 'Une petite erreur technique est survenue. Veuillez réessayer.' : (data.error ?? 'Erreur de connexion. Réessayez.'));
         }
       } else {
         const aiMsg: Message = {

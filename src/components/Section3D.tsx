@@ -29,6 +29,7 @@ export function Section3D({ children }: { children: React.ReactNode }) {
           y,
           filter,
           transformStyle: "preserve-3d",
+          position: 'relative',
         }}
         className="w-full h-full will-change-transform"
       >

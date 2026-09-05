@@ -1275,6 +1275,13 @@ STYLE
                   history: { role: string; parts: string }[];
                 };
 
+                // Validation: message must be non-empty
+                if (!message || !message.trim()) {
+                  res.statusCode = 400;
+                  res.end(JSON.stringify({ error: 'Le message ne peut pas être vide.' }));
+                  return;
+                }
+
                 const groqApiKey = groqKey;
                 if (!groqApiKey) {
                   res.statusCode = 500;
@@ -1288,7 +1295,7 @@ STYLE
                     role: h.role === 'model' ? 'assistant' : 'user',
                     content: h.parts,
                   })),
-                  { role: 'user', content: message },
+                  { role: 'user', content: message.trim() },
                 ];
 
                 const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {

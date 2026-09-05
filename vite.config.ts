@@ -1269,46 +1269,47 @@ STYLE
             let body = '';
             req.on('data', (chunk: Buffer) => { body += chunk.toString(); });
             req.on('end', async () => {
+              // Step 1 — Parse body safely
+              let parsedBody: { message?: string; history?: { role: string; parts: string }[] };
               try {
-                const { message, history = [] } = JSON.parse(body) as {
-                  message: string;
-                  history: { role: string; parts: string }[];
-                };
+                parsedBody = JSON.parse(body || '{}');
+              } catch {
+                res.statusCode = 400;
+                res.end(JSON.stringify({ error: 'Corps de la requête invalide.' }));
+                return;
+              }
 
-                // Validation: message must be non-empty
-                if (!message || !message.trim()) {
-                  res.statusCode = 400;
-                  res.end(JSON.stringify({ error: 'Le message ne peut pas être vide.' }));
-                  return;
-                }
+              // Step 2 — Validate message
+              const message = (parsedBody.message || '').trim();
+              const history: { role: string; parts: string }[] = Array.isArray(parsedBody.history) ? parsedBody.history : [];
+              if (!message) {
+                res.statusCode = 400;
+                res.end(JSON.stringify({ error: 'Le message ne peut pas être vide.' }));
+                return;
+              }
 
-                const groqApiKey = groqKey;
-                if (!groqApiKey) {
-                  res.statusCode = 500;
-                  res.end(JSON.stringify({ error: 'Clé API manquante — vérifiez votre fichier .env' }));
-                  return;
-                }
-
+              // Step 3 — Call Groq
+              try {
                 const groqMessages = [
                   { role: 'system', content: SYSTEM_PROMPT },
-                  ...history.map((h: { role: string; parts: string }) => ({
+                  ...history.map((h) => ({
                     role: h.role === 'model' ? 'assistant' : 'user',
                     content: h.parts,
                   })),
-                  { role: 'user', content: message.trim() },
+                  { role: 'user', content: message },
                 ];
 
                 const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
                   method: 'POST',
                   headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${groqApiKey}`,
+                    'Authorization': `Bearer ${groqKey}`,
                   },
                   body: JSON.stringify({
                     model: 'llama3-8b-8192',
                     messages: groqMessages,
                     temperature: 0.85,
-                    max_tokens: 2048,
+                    max_tokens: 1024,
                   }),
                 });
 
@@ -1318,15 +1319,12 @@ STYLE
                 };
 
                 if (!groqRes.ok) {
-                  const errMsg = data?.error?.message ?? '';
-                  // Translate common Groq English errors to French
+                  const errMsg = (data?.error?.message ?? '').toLowerCase();
                   let friendlyError = 'Une erreur technique est survenue. Veuillez réessayer.';
-                  if (errMsg.toLowerCase().includes('rate limit') || errMsg.toLowerCase().includes('429')) {
-                    friendlyError = "Mon cerveau numérique est un peu surchargé en ce moment ! 😅 Veuillez patienter un instant.";
-                  } else if (errMsg.toLowerCase().includes('model') && errMsg.toLowerCase().includes('exist')) {
-                    friendlyError = "Service temporairement indisponible. Veuillez réessayer dans quelques instants.";
-                  } else if (errMsg.toLowerCase().includes('quota')) {
-                    friendlyError = "Le quota de messages a été atteint pour cette période. Merci de réessayer dans quelques minutes.";
+                  if (errMsg.includes('rate limit') || errMsg.includes('429')) {
+                    friendlyError = "Mon cerveau numérique est un peu surchargé ! 😅 Veuillez patienter un instant.";
+                  } else if (errMsg.includes('quota')) {
+                    friendlyError = "Le quota de messages est atteint. Merci de réessayer dans quelques minutes.";
                   }
                   res.statusCode = groqRes.status;
                   res.end(JSON.stringify({ error: friendlyError }));

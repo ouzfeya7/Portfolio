@@ -22,6 +22,8 @@
     -webkit-text-size-adjust: 100%;
     /* Mobile safe areas (Notches, Dynamic Island, Home indicator) */
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    /* Required by framer-motion for accurate scroll offset calculation */
+    position: relative;
   }
 
   body {
@@ -33,6 +35,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* Required by framer-motion for accurate scroll offset calculation */
+    position: relative;
   }
 
   * {
